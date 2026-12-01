@@ -13,3 +13,19 @@
 ## Коммиты
 
 Сообщения коммитов — [Conventional Commits](https://www.conventionalcommits.org/). Первая строка: `type: subject` или `type(scope): subject`. Типы: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`. Хук `commit-msg` отклоняет другие сообщения.
+
+## Agent skills
+
+Скиллы Мэтта Покока установлены для Codex в `.agents/skills/`. Для обсуждения используйте `wayfinder`, для записи спецификации — `to-spec`, для разбивки на тикеты — `to-tickets`, для реализации согласованной спецификации — `implement-spec`.
+
+### Трекер
+
+Карты решений, спецификации и тикеты ведём в GitHub Issues этого репозитория. [Адрес и правила работы с трекером](docs/agents/issue-tracker.md).
+
+### Метки
+
+Для разбора задач используем пять стандартных меток набора. [Названия и значения меток](docs/agents/triage-labels.md).
+
+### Документы предметной области
+
+Общий словарь хранится в `GLOSSARY.md`, архитектурные решения — в `docs/adr/`. [Правила чтения и обновления](docs/agents/domain.md).

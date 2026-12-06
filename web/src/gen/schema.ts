@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+  "/api/event-types": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getEventTypes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -24,6 +40,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    Catalog: {
+      owner: components["schemas"]["Owner"];
+      eventTypes: components["schemas"]["EventType"][];
+    };
     DatabaseUnavailable: {
       /** @enum {number} */
       code: 14;
@@ -31,9 +51,20 @@ export interface components {
       message: "database unavailable";
       details: unknown[];
     };
+    EventType: {
+      id: string;
+      title: string;
+      description?: string;
+      /** Format: int32 */
+      durationMinutes: number;
+    };
     Health: {
       /** @enum {string} */
       status: "ok";
+    };
+    Owner: {
+      displayName: string;
+      timeZone: string;
     };
   };
   responses: never;
@@ -44,6 +75,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  getEventTypes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Catalog"];
+        };
+      };
+    };
+  };
   checkHealth: {
     parameters: {
       query?: never;

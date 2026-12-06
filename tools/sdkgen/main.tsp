@@ -5,6 +5,30 @@ using TypeSpec.Http;
 @service(#{ title: "Booking API" })
 namespace Booking;
 
+model Owner {
+  displayName: string;
+  timeZone: string;
+}
+
+model EventType {
+  id: string;
+  title: string;
+  description?: string;
+
+  @minValue(1)
+  @maxValue(540)
+  durationMinutes: int32;
+}
+
+model Catalog {
+  owner: Owner;
+  eventTypes: EventType[];
+}
+
+@get
+@route("/api/event-types")
+op getEventTypes(): Catalog;
+
 model Health {
   status: "ok";
 }

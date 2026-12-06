@@ -1,0 +1,8 @@
+// Generated from the OpenAPI contract. Run mise run generate to update.
+import { wrapAsPathBasedClient } from "openapi-fetch";
+import { api } from "@/lib/api";
+
+const client = wrapAsPathBasedClient(api);
+
+export const getEventTypes = client["/api/event-types"].GET;
+export const checkHealth = client["/api/health"].GET;

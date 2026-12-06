@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/AntowQa/ai-for-developers-project-386/api/internal/booking"
 	"github.com/AntowQa/ai-for-developers-project-386/api/internal/health"
 )
 
@@ -33,6 +34,10 @@ func Run(ctx context.Context) error {
 		return fmt.Errorf("database ping: %w", err)
 	}
 
+	if err := booking.Init(ctx, pool); err != nil {
+		return fmt.Errorf("initialize database: %w", err)
+	}
+
 	addr := os.Getenv("HTTP_ADDR")
 	if addr == "" {
 		addr = ":8080"
@@ -42,9 +47,7 @@ func Run(ctx context.Context) error {
 		return fmt.Errorf("http listen: %w", err)
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", health.Handler(pool))
-	server := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	server := &http.Server{Handler: NewHandler(pool), ReadHeaderTimeout: 5 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	fmt.Printf("Listening on http://%s\n", listener.Addr())
@@ -57,4 +60,11 @@ func Run(ctx context.Context) error {
 	case err := <-done:
 		return err
 	}
+}
+
+func NewHandler(pool *pgxpool.Pool) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/health", health.Handler(pool))
+	booking.Register(mux, pool)
+	return mux
 }

@@ -5,4 +5,5 @@ import { api } from "@/lib/api";
 const client = wrapAsPathBasedClient(api);
 
 export const getEventTypes = client["/api/event-types"].GET;
+export const getSlots = client["/api/event-types/{id}/slots"].GET;
 export const checkHealth = client["/api/health"].GET;

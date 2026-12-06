@@ -15,6 +15,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Catalog'
+  /api/event-types/{id}/slots:
+    get:
+      operationId: getSlots
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Availability'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - event_type_not_found
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
   /api/health:
     get:
       operationId: checkHealth
@@ -34,6 +66,26 @@ paths:
                 $ref: '#/components/schemas/DatabaseUnavailable'
 components:
   schemas:
+    Availability:
+      type: object
+      required:
+        - fromDate
+        - throughDate
+        - timeZone
+        - slots
+      properties:
+        fromDate:
+          type: string
+          format: date
+        throughDate:
+          type: string
+          format: date
+        timeZone:
+          type: string
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
     Catalog:
       type: object
       required:
@@ -101,3 +153,15 @@ components:
           type: string
         timeZone:
           type: string
+    Slot:
+      type: object
+      required:
+        - startsAt
+        - endsAt
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time

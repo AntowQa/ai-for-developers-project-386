@@ -24,10 +24,10 @@ test("главная объясняет назначение сервиса и �
   assert.match(html, /<a\b[^>]*href="\/booking"[^>]*>Записаться на звонок<\/a>/);
 });
 
-test("для /booking приложение показывает заглушку и ссылку на главную", () => {
+test("страница записи показывает состояние загрузки и ссылку на главную", () => {
   const html = renderToStaticMarkup(createElement(App, { pathname: "/booking" }));
 
   assert.match(html, /<h1[^>]*>Запись на звонок<\/h1>/);
-  assert.match(html, /Онлайн-запись пока недоступна/);
+  assert.match(html, /Загружаем каталог/);
   assert.match(html, /<a\b[^>]*href="\/"[^>]*>На главную<\/a>/);
 });

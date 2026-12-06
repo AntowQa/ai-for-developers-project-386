@@ -10,4 +10,6 @@ tsp compile main.tsp --warn-as-error --emit @typespec/openapi3 \
   --option "@typespec/openapi3.emitter-output-dir=$openapi"
 mkdir -p "$(dirname "$schema")"
 openapi-typescript "$openapi/openapi.yaml" -o "$schema"
-pnpm --dir "$root/web" exec oxfmt "$schema"
+sdk="$(dirname "$schema")/sdk.ts"
+node operations.mjs "$openapi/openapi.yaml" "$sdk"
+pnpm --dir "$root/web" exec oxfmt "$schema" "$sdk"

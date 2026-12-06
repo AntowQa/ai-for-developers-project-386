@@ -4,6 +4,17 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /api/event-types:
+    get:
+      operationId: getEventTypes
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
   /api/health:
     get:
       operationId: checkHealth
@@ -23,6 +34,18 @@ paths:
                 $ref: '#/components/schemas/DatabaseUnavailable'
 components:
   schemas:
+    Catalog:
+      type: object
+      required:
+        - owner
+        - eventTypes
+      properties:
+        owner:
+          $ref: '#/components/schemas/Owner'
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
     DatabaseUnavailable:
       type: object
       required:
@@ -41,6 +64,24 @@ components:
         details:
           type: array
           items: {}
+    EventType:
+      type: object
+      required:
+        - id
+        - title
+        - durationMinutes
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 540
     Health:
       type: object
       required:
@@ -50,3 +91,13 @@ components:
           type: string
           enum:
             - ok
+    Owner:
+      type: object
+      required:
+        - displayName
+        - timeZone
+      properties:
+        displayName:
+          type: string
+        timeZone:
+          type: string

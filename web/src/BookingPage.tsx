@@ -51,6 +51,7 @@ export function BookingPage() {
             <SlotCalendar
               key={selectedEvent.id}
               event={selectedEvent}
+              owner={catalog.owner}
               onBack={() => setSelectedEvent(undefined)}
             />
           ) : (

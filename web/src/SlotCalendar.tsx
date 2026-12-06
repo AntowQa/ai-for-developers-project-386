@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { components } from "@/gen/schema";
 import { getSlots } from "@/gen/sdk";
+import { BookingForm, MeetingTime, type GuestDetails } from "./BookingForm";
 
 type Availability = components["schemas"]["Availability"];
 type Slot = components["schemas"]["Slot"];
@@ -35,11 +36,23 @@ const dateLabel = new Intl.DateTimeFormat("ru-RU", {
 });
 const weekday = new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC", weekday: "short" });
 
-export function SlotCalendar({ event, onBack }: { event: EventType; onBack: () => void }) {
+export function SlotCalendar({
+  event,
+  owner,
+  onBack,
+}: {
+  event: EventType;
+  owner: components["schemas"]["Owner"];
+  onBack: () => void;
+}) {
   const [calendar, setCalendar] = useState<Availability>();
   const [failed, setFailed] = useState(false);
   const [chosenDate, setChosenDate] = useState("");
   const [chosenSlot, setChosenSlot] = useState<Slot>();
+  const [guest, setGuest] = useState<GuestDetails>({ guestName: "", guestEmail: "" });
+  const [confirmation, setConfirmation] = useState<components["schemas"]["BookingConfirmation"]>();
+  const [notice, setNotice] = useState("");
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -58,7 +71,39 @@ export function SlotCalendar({ event, onBack }: { event: EventType; onBack: () =
     }
     void load();
     return () => controller.abort();
-  }, [event.id]);
+  }, [event.id, revision]);
+
+  if (confirmation) {
+    return (
+      <section className="space-y-3" aria-labelledby="confirmed">
+        <h2 id="confirmed" className="text-2xl font-semibold">
+          Запись подтверждена
+        </h2>
+        <p>{confirmation.eventTypeTitle}</p>
+        <MeetingTime slot={confirmation} timeZone={confirmation.timeZone} />
+      </section>
+    );
+  }
+  if (chosenSlot) {
+    return (
+      <BookingForm
+        event={event}
+        slot={chosenSlot}
+        owner={owner}
+        guest={guest}
+        onChange={setGuest}
+        onBack={() => setChosenSlot(undefined)}
+        onConfirmed={setConfirmation}
+        onUnavailable={(message) => {
+          setChosenSlot(undefined);
+          setNotice(message);
+          setCalendar(undefined);
+          setFailed(false);
+          setRevision((value) => value + 1);
+        }}
+      />
+    );
+  }
 
   const days = calendar && calendarDays(calendar);
   const timeLabel = new Intl.DateTimeFormat("ru-RU", {
@@ -75,6 +120,7 @@ export function SlotCalendar({ event, onBack }: { event: EventType; onBack: () =
         {event.title} · {event.durationMinutes} мин
       </h2>
       {failed && <p role="alert">Не удалось загрузить календарь. Обновите страницу.</p>}
+      {notice && <p role="alert">{notice}</p>}
       {!calendar && !failed && <p role="status">Загружаем календарь…</p>}
       {calendar && days && (
         <>
@@ -111,24 +157,16 @@ export function SlotCalendar({ event, onBack }: { event: EventType; onBack: () =
                     key={slot.startsAt}
                     type="button"
                     className={choiceStyle}
-                    aria-pressed={chosenSlot?.startsAt === slot.startsAt}
-                    onClick={() => setChosenSlot(slot)}
+                    onClick={() => {
+                      setNotice("");
+                      setChosenSlot(slot);
+                    }}
                   >
                     {timeLabel.format(new Date(slot.startsAt))}
                   </button>
                 ))}
               </div>
             </fieldset>
-          )}
-          {chosenSlot && (
-            <p role="status">
-              Выбрано {dateLabel.format(new Date(chosenDate + "T00:00:00Z"))},{" "}
-              <strong>
-                {timeLabel.format(new Date(chosenSlot.startsAt))}–
-                {timeLabel.format(new Date(chosenSlot.endsAt))}
-              </strong>{" "}
-              по Москве
-            </p>
           )}
         </>
       )}

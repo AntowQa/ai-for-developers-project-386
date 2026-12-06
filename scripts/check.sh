@@ -20,7 +20,7 @@ for file in api/gen/openapi/openapi.yaml web/src/gen/schema.ts; do
   fi
 done
 (cd api && golangci-lint fmt --diff && golangci-lint run)
-(cd web && pnpm exec oxlint . && pnpm exec oxfmt --check . && pnpm exec tsc -b && pnpm exec vite build)
+(cd web && pnpm exec oxlint . && pnpm exec oxfmt --check . && pnpm test && pnpm build)
 
 docker compose -f compose.yaml -f compose.check.yaml up -d --wait postgres
 (cd api && go test -count=1 ./...)

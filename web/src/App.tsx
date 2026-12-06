@@ -1,43 +1,26 @@
-import { useEffect, useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { api } from "@/lib/api";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 
-export default function App() {
-  const [message, setMessage] = useState("загрузка");
+const linkClassName =
+  "inline-flex min-h-11 items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-4";
 
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .GET("/api/health")
-      .then(({ data, response }) => {
-        if (cancelled) {
-          return;
-        }
-        if (response.ok && data?.status) {
-          setMessage(data.status);
-          return;
-        }
-        setMessage("база недоступна");
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setMessage("нет ответа");
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+export default function App({ pathname }: { pathname: string }) {
+  const isBookingPage = pathname === "/booking" || pathname === "/booking/";
 
   return (
-    <main className="flex min-h-svh items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
+    <main className="flex min-h-svh items-center justify-center bg-muted/40 p-6">
+      <Card className="w-full max-w-lg">
         <CardHeader>
-          <CardTitle>Запись на звонок</CardTitle>
-          <CardDescription>Каркас сервиса</CardDescription>
+          <h1 className="text-3xl font-semibold tracking-tight">Запись на звонок</h1>
+          <CardDescription className="text-base">
+            {isBookingPage
+              ? "Онлайн-запись пока недоступна"
+              : "Сервис помогает выбрать удобное время для звонка с владельцем календаря."}
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <p>Состояние API: {message}</p>
+          <a className={linkClassName} href={isBookingPage ? "/" : "/booking"}>
+            {isBookingPage ? "На главную" : "Записаться на звонок"}
+          </a>
         </CardContent>
       </Card>
     </main>

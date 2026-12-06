@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+  "/api/bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["createBooking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/event-types": {
     parameters: {
       query?: never;
@@ -64,9 +80,24 @@ export interface components {
       timeZone: string;
       slots: components["schemas"]["Slot"][];
     };
+    BookingConfirmation: {
+      id: string;
+      eventTypeId: string;
+      eventTypeTitle: string;
+      timeZone: string;
+    } & components["schemas"]["Slot"];
     Catalog: {
       owner: components["schemas"]["Owner"];
       eventTypes: components["schemas"]["EventType"][];
+    };
+    CreateBookingRequest: {
+      eventTypeId: string;
+      /** Format: date-time */
+      startsAt: string;
+      guestName: string;
+      /** Format: email */
+      guestEmail: string;
+      comment?: string;
     };
     CreateEventType: {
       title: string;
@@ -107,6 +138,91 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  createBooking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateBookingRequest"];
+      };
+    };
+    responses: {
+      /** @description The request has succeeded and a new resource has been created as a result. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BookingConfirmation"];
+        };
+      };
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "invalid_json";
+            message: string;
+          };
+        };
+      };
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "event_type_not_found";
+            message: string;
+          };
+        };
+      };
+      /** @description The request conflicts with the current state of the server. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "slot_conflict";
+            message: string;
+          };
+        };
+      };
+      /** @description Client error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @enum {string} */
+                code: "invalid_field";
+                field?: string;
+                message: string;
+              }
+            | {
+                /** @enum {string} */
+                code: "invalid_slot";
+                /** @enum {string} */
+                field: "startsAt";
+                message: string;
+              };
+        };
+      };
+    };
+  };
   getEventTypes: {
     parameters: {
       query?: never;

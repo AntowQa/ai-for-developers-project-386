@@ -1,5 +1,6 @@
 import "@typespec/http";
 import "./calendar.tsp";
+import "./bookings.tsp";
 
 using TypeSpec.Http;
 

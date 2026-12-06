@@ -37,6 +37,7 @@ func readEventTypes(ctx context.Context, pool *pgxpool.Pool) ([]EventType, error
 }
 
 func Register(mux *http.ServeMux, pool *pgxpool.Pool) {
+	registerCreateEventType(mux, pool)
 	mux.HandleFunc("GET /api/event-types", func(w http.ResponseWriter, r *http.Request) {
 		events, err := readEventTypes(r.Context(), pool)
 		if err != nil {

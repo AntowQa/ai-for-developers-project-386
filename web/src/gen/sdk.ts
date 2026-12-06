@@ -4,5 +4,6 @@ import { api } from "@/lib/api";
 
 const client = wrapAsPathBasedClient(api);
 
+export const createEventType = client["/api/event-types"].POST;
 export const getEventTypes = client["/api/event-types"].GET;
 export const checkHealth = client["/api/health"].GET;

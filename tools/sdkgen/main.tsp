@@ -10,15 +10,48 @@ model Owner {
   timeZone: string;
 }
 
-model EventType {
-  id: string;
+model CreateEventType {
+  @minLength(1)
+  @pattern("\\S")
   title: string;
+
   description?: string;
 
   @minValue(1)
   @maxValue(540)
   durationMinutes: int32;
 }
+
+model EventType extends CreateEventType {
+  id: string;
+}
+
+model InvalidJsonResponse {
+  @statusCode statusCode: 400;
+  @body body: {
+    code: "invalid_json";
+    message: string;
+  };
+}
+
+model InvalidFieldResponse {
+  @statusCode statusCode: 422;
+  @body body: {
+    code: "invalid_field";
+    field?: string;
+    message: string;
+  };
+}
+
+@post
+@route("/api/event-types")
+op createEventType(@body body: CreateEventType):
+  | {
+      @statusCode statusCode: 201;
+      @body body: EventType;
+    }
+  | InvalidJsonResponse
+  | InvalidFieldResponse;
 
 model Catalog {
   owner: Owner;

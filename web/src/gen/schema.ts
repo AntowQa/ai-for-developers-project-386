@@ -13,7 +13,7 @@ export interface paths {
     };
     get: operations["getEventTypes"];
     put?: never;
-    post?: never;
+    post: operations["createEventType"];
     delete?: never;
     options?: never;
     head?: never;
@@ -44,6 +44,12 @@ export interface components {
       owner: components["schemas"]["Owner"];
       eventTypes: components["schemas"]["EventType"][];
     };
+    CreateEventType: {
+      title: string;
+      description?: string;
+      /** Format: int32 */
+      durationMinutes: number;
+    };
     DatabaseUnavailable: {
       /** @enum {number} */
       code: 14;
@@ -53,11 +59,7 @@ export interface components {
     };
     EventType: {
       id: string;
-      title: string;
-      description?: string;
-      /** Format: int32 */
-      durationMinutes: number;
-    };
+    } & components["schemas"]["CreateEventType"];
     Health: {
       /** @enum {string} */
       status: "ok";
@@ -91,6 +93,57 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Catalog"];
+        };
+      };
+    };
+  };
+  createEventType: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateEventType"];
+      };
+    };
+    responses: {
+      /** @description The request has succeeded and a new resource has been created as a result. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventType"];
+        };
+      };
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "invalid_json";
+            message: string;
+          };
+        };
+      };
+      /** @description Client error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "invalid_field";
+            field?: string;
+            message: string;
+          };
         };
       };
     };

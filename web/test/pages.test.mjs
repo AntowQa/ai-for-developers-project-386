@@ -24,7 +24,7 @@ test("главная объясняет назначение сервиса и �
   assert.match(html, /<a\b[^>]*href="\/booking"[^>]*>Записаться на звонок<\/a>/);
 });
 
-test("страница записи открывается напрямую и ведёт на главную", () => {
+test("для /booking приложение показывает заглушку и ссылку на главную", () => {
   const html = renderToStaticMarkup(createElement(App, { pathname: "/booking" }));
 
   assert.match(html, /<h1[^>]*>Запись на звонок<\/h1>/);

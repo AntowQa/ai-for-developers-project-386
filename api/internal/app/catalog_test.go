@@ -21,6 +21,11 @@ import (
 // Each real HTTP server owns an isolated PostgreSQL schema, including its fixtures.
 func testServer(t *testing.T) (*httptest.Server, *pgxpool.Pool) {
 	t.Helper()
+	return testServerAt(t, time.Now)
+}
+
+func testServerAt(t *testing.T, now func() time.Time) (*httptest.Server, *pgxpool.Pool) {
+	t.Helper()
 	ctx := t.Context()
 	config, err := pgxpool.ParseConfig(os.Getenv("DATABASE_URL"))
 	if err != nil {
@@ -52,7 +57,7 @@ func testServer(t *testing.T) (*httptest.Server, *pgxpool.Pool) {
 	if err := booking.Init(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(app.NewHandler(pool))
+	server := httptest.NewServer(app.NewHandler(pool, now))
 	t.Cleanup(server.Close)
 	return server, pool
 }

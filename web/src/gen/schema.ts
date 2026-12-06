@@ -20,6 +20,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/event-types/{id}/slots": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getSlots"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -40,6 +56,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    Availability: {
+      /** Format: date */
+      fromDate: string;
+      /** Format: date */
+      throughDate: string;
+      timeZone: string;
+      slots: components["schemas"]["Slot"][];
+    };
     Catalog: {
       owner: components["schemas"]["Owner"];
       eventTypes: components["schemas"]["EventType"][];
@@ -67,6 +91,12 @@ export interface components {
     Owner: {
       displayName: string;
       timeZone: string;
+    };
+    Slot: {
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
     };
   };
   responses: never;
@@ -142,6 +172,41 @@ export interface operations {
             /** @enum {string} */
             code: "invalid_field";
             field?: string;
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  getSlots: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Availability"];
+        };
+      };
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "event_type_not_found";
             message: string;
           };
         };

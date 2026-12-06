@@ -6,10 +6,11 @@ import (
 	"os"
 	"os/exec"
 	"testing"
+	"time"
 )
 
 func TestBookingInBrowser(t *testing.T) {
-	server, pool := testServer(t)
+	server, pool := testServerAt(t, func() time.Time { return time.Date(2026, 12, 7, 7, 10, 0, 0, time.UTC) })
 	seedConsultation(t, pool)
 	cmd := exec.CommandContext(t.Context(), "node", "e2e/run.mjs")
 	cmd.Dir = "../../../web"

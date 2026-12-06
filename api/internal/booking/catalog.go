@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -36,8 +37,9 @@ func readEventTypes(ctx context.Context, pool *pgxpool.Pool) ([]EventType, error
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[EventType])
 }
 
-func Register(mux *http.ServeMux, pool *pgxpool.Pool) {
+func Register(mux *http.ServeMux, pool *pgxpool.Pool, now func() time.Time) {
 	registerCreateEventType(mux, pool)
+	registerCalendar(mux, pool, now)
 	mux.HandleFunc("GET /api/event-types", func(w http.ResponseWriter, r *http.Request) {
 		events, err := readEventTypes(r.Context(), pool)
 		if err != nil {
@@ -47,7 +49,7 @@ func Register(mux *http.ServeMux, pool *pgxpool.Pool) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(catalog{
-			Owner:      Owner{DisplayName: "Анна", TimeZone: "Europe/Moscow"},
+			Owner:      Owner{DisplayName: "Анна", TimeZone: ownerTimeZone},
 			EventTypes: events,
 		})
 	})

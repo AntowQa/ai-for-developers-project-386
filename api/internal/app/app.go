@@ -47,7 +47,7 @@ func Run(ctx context.Context) error {
 		return fmt.Errorf("http listen: %w", err)
 	}
 
-	server := &http.Server{Handler: NewHandler(pool), ReadHeaderTimeout: 5 * time.Second}
+	server := &http.Server{Handler: NewHandler(pool, time.Now), ReadHeaderTimeout: 5 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	fmt.Printf("Listening on http://%s\n", listener.Addr())
@@ -62,9 +62,9 @@ func Run(ctx context.Context) error {
 	}
 }
 
-func NewHandler(pool *pgxpool.Pool) http.Handler {
+func NewHandler(pool *pgxpool.Pool, now func() time.Time) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", health.Handler(pool))
-	booking.Register(mux, pool)
+	booking.Register(mux, pool, now)
 	return mux
 }

@@ -1,3 +1,4 @@
+import { UpcomingBookingsPage } from "./UpcomingBookingsPage";
 import { OwnerPage } from "./OwnerPage";
 import { BookingPage } from "./BookingPage";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
@@ -6,6 +7,8 @@ const linkClassName =
   "inline-flex min-h-11 items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-4";
 
 export default function App({ pathname }: { pathname: string }) {
+  if (pathname === "/owner/bookings" || pathname === "/owner/bookings/")
+    return <UpcomingBookingsPage />;
   if (pathname === "/owner" || pathname === "/owner/") return <OwnerPage />;
   if (pathname === "/booking" || pathname === "/booking/") return <BookingPage />;
 

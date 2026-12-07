@@ -43,3 +43,14 @@ op createBooking(@body body: CreateBookingRequest):
         message: string;
       };
     };
+
+model UpcomingBooking extends BookingConfirmation {
+  guestName: string;
+  @format("email")
+  guestEmail: string;
+  comment?: string;
+}
+
+@get
+@route("/api/bookings/upcoming")
+op getUpcomingBookings(): UpcomingBooking[];

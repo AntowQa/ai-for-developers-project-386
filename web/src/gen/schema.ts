@@ -20,6 +20,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/bookings/upcoming": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getUpcomingBookings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/event-types": {
     parameters: {
       query?: never;
@@ -129,6 +145,12 @@ export interface components {
       /** Format: date-time */
       endsAt: string;
     };
+    UpcomingBooking: {
+      guestName: string;
+      /** Format: email */
+      guestEmail: string;
+      comment?: string;
+    } & components["schemas"]["BookingConfirmation"];
   };
   responses: never;
   parameters: never;
@@ -219,6 +241,26 @@ export interface operations {
                 field: "startsAt";
                 message: string;
               };
+        };
+      };
+    };
+  };
+  getUpcomingBookings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UpcomingBooking"][];
         };
       };
     };

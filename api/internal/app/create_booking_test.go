@@ -141,12 +141,13 @@ func TestBookingConcurrentPartialOverlap(t *testing.T) {
 	}
 	close(start)
 	statuses := map[int]int{}
+	var winnerID string
 	for range candidates {
 		got := <-results
 		if got.err != nil {
 			t.Fatal(got.err)
 		}
-		var body struct{ Code string }
+		var body struct{ ID, Code string }
 		err := json.NewDecoder(got.resp.Body).Decode(&body)
 		if closeErr := got.resp.Body.Close(); closeErr != nil {
 			t.Error(closeErr)
@@ -155,6 +156,9 @@ func TestBookingConcurrentPartialOverlap(t *testing.T) {
 			t.Fatal(err)
 		}
 		statuses[got.resp.StatusCode]++
+		if got.resp.StatusCode == 201 {
+			winnerID = body.ID
+		}
 		if got.resp.StatusCode == 409 && body.Code != "slot_conflict" {
 			t.Fatalf("conflict code = %q", body.Code)
 		}
@@ -162,12 +166,10 @@ func TestBookingConcurrentPartialOverlap(t *testing.T) {
 	if statuses[201] != 1 || statuses[409] != 1 {
 		t.Fatalf("two overlapping requests returned %v, want one 201 and one 409", statuses)
 	}
-	var count int
-	if err := pool.QueryRow(t.Context(), "SELECT count(*) FROM bookings").Scan(&count); err != nil {
-		t.Fatal(err)
-	}
-	if count != 1 {
-		t.Fatalf("stored %d bookings, want one", count)
+	var upcoming []struct{ ID string }
+	getJSON(t, server.URL+"/api/bookings/upcoming", &upcoming)
+	if len(upcoming) != 1 || winnerID == "" || upcoming[0].ID != winnerID {
+		t.Fatalf("owner sees %+v, want only winning booking %q", upcoming, winnerID)
 	}
 	for _, candidate := range candidates {
 		var calendar availability

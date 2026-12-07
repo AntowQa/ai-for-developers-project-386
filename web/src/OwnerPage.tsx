@@ -62,6 +62,9 @@ export function OwnerPage() {
           На главную
         </a>
         <h1 className="text-3xl font-semibold tracking-tight">Панель владельца</h1>
+        <a href="/owner/bookings" className="inline-block underline underline-offset-4">
+          Предстоящие встречи
+        </a>
       </header>
       <section aria-labelledby="create-type" className="space-y-4">
         <h2 id="create-type" className="text-xl font-semibold">

@@ -111,7 +111,7 @@ export interface components {
       /** Format: date-time */
       startsAt: string;
       guestName: string;
-      /** Format: email */
+      /** @description Адрес гостя. Сервер удаляет пробельные символы по краям, затем проверяет формат email. */
       guestEmail: string;
       comment?: string;
     };

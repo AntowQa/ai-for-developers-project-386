@@ -409,7 +409,8 @@ components:
           pattern: \S
         guestEmail:
           type: string
-          format: email
+          pattern: \S
+          description: Адрес гостя. Сервер удаляет пробельные символы по краям, затем проверяет формат email.
         comment:
           type: string
     CreateEventType:

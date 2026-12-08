@@ -13,7 +13,8 @@ model CreateBookingRequest {
   @pattern("\\S")
   guestName: string;
 
-  @format("email")
+  /** Адрес гостя. Сервер удаляет пробельные символы по краям, затем проверяет формат email. */
+  @pattern("\\S")
   guestEmail: string;
 
   comment?: string;

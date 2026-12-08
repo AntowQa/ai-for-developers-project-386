@@ -62,6 +62,9 @@ export function BookingForm({
       if (data) onConfirmed(data);
       else if (error?.code === "slot_conflict" || error?.code === "invalid_slot")
         onUnavailable(error.message);
+      else if (error?.code === "event_type_not_found") setFailure("Встреча не найдена.");
+      else if (error?.code === "invalid_field" && error.field === "eventTypeId")
+        setFailure("Выберите встречу.");
       else setFailure(error?.message ?? "Не удалось подтвердить запись.");
     } catch {
       setFailure("Не удалось получить подтверждение. Проверьте соединение и попробуйте ещё раз.");

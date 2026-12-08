@@ -48,3 +48,15 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Frontier query**: list the map's open sub-issues with no assignee and no open blocker, in map order; the first wins. `gh api --paginate repos/{owner}/{repo}/issues/<map>/sub_issues --jq '.[] | select(.state == "open" and (.assignees | length) == 0 and .issue_dependencies_summary.blocked_by == 0) | "#\(.number) \(.title)"'`. Without sub-issues, read the children from the map's task list instead, and drop any with an assignee or an open issue in its `Blocked by` line.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+
+## Коммиты первой реализации бронирования
+
+| Тикет | Что реализовано | Коммиты |
+| --- | --- | --- |
+| [#9](https://github.com/AntowQa/ai-for-developers-project-386/issues/9) | Сквозной сценарий | [3a69205](https://github.com/AntowQa/ai-for-developers-project-386/commit/3a69205) |
+| [#10](https://github.com/AntowQa/ai-for-developers-project-386/issues/10) | Каталог и контрактная цепочка | [745d7e6](https://github.com/AntowQa/ai-for-developers-project-386/commit/745d7e6), [20020a1](https://github.com/AntowQa/ai-for-developers-project-386/commit/20020a1), [b002095](https://github.com/AntowQa/ai-for-developers-project-386/commit/b002095) |
+| [#11](https://github.com/AntowQa/ai-for-developers-project-386/issues/11) | Создание типа встречи | [056cce4](https://github.com/AntowQa/ai-for-developers-project-386/commit/056cce4), [31bf6f9](https://github.com/AntowQa/ai-for-developers-project-386/commit/31bf6f9) |
+| [#12](https://github.com/AntowQa/ai-for-developers-project-386/issues/12) | Свободные слоты и обновление календаря | [85c78cf](https://github.com/AntowQa/ai-for-developers-project-386/commit/85c78cf), [6610539](https://github.com/AntowQa/ai-for-developers-project-386/commit/6610539) |
+| [#13](https://github.com/AntowQa/ai-for-developers-project-386/issues/13) | Подтверждение записи и конфликты | [75602ab](https://github.com/AntowQa/ai-for-developers-project-386/commit/75602ab), [fea4083](https://github.com/AntowQa/ai-for-developers-project-386/commit/fea4083), [59595e0](https://github.com/AntowQa/ai-for-developers-project-386/commit/59595e0), [31bf6f9](https://github.com/AntowQa/ai-for-developers-project-386/commit/31bf6f9) |
+| [#14](https://github.com/AntowQa/ai-for-developers-project-386/issues/14) | Предстоящие встречи владельца | [0665b51](https://github.com/AntowQa/ai-for-developers-project-386/commit/0665b51) |
+| [#15](https://github.com/AntowQa/ai-for-developers-project-386/issues/15) | Настройка release-please | [15fc479](https://github.com/AntowQa/ai-for-developers-project-386/commit/15fc479) |

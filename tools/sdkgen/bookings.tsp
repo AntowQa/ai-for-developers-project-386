@@ -3,11 +3,18 @@ using TypeSpec.Http;
 namespace Booking;
 
 model CreateBookingRequest {
+  @minLength(1)
+  @pattern("\\S")
   eventTypeId: string;
+
   startsAt: offsetDateTime;
+
+  @minLength(1)
+  @pattern("\\S")
   guestName: string;
 
-  @format("email")
+  /** Адрес гостя. Сервер удаляет пробельные символы по краям, затем проверяет формат email. */
+  @pattern("\\S")
   guestEmail: string;
 
   comment?: string;

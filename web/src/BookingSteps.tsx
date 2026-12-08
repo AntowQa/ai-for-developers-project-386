@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 
-const steps = ["Тип встречи", "Дата и время", "Контакты"];
+const steps = ["Встреча", "Дата и время", "Контакты"];
 
 export function BookingSteps({ current }: { current: 1 | 2 | 3 }) {
   return (

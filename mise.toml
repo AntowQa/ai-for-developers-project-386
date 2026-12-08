@@ -19,7 +19,7 @@ hk install
 """
 
 [tasks.generate]
-description = "Generate OpenAPI and TypeScript types from TypeSpec"
+description = "Generate OpenAPI, Go server routes and the TypeScript SDK from TypeSpec"
 run = "pnpm --dir tools/sdkgen run generate"
 
 [tasks.check]

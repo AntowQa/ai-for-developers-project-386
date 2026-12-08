@@ -103,7 +103,7 @@ func TestCreateBookingValidation(t *testing.T) {
 func TestBookingRejectsPartialOverlapAndAllowsAdjacentStart(t *testing.T) {
 	server, pool := testServerAt(t, mondayMorning)
 	shortID := seedConsultation(t, pool)
-	hour := postJSON(t, server.URL+"/api/event-types", `{"title":"Разбор","durationMinutes":60}`, 201)
+	hour := postJSON(t, server.URL+"/api/event-types", `{"id":"review-session","title":"Разбор","durationMinutes":60}`, 201)
 	url := server.URL + "/api/bookings"
 	postJSON(t, url, bookingBody(hour["id"].(string), "2026-12-07T10:00:00+03:00"), 201)
 	conflict := postJSON(t, url, bookingBody(shortID, "2026-12-07T10:30:00+03:00"), 409)
@@ -116,10 +116,11 @@ func TestBookingRejectsPartialOverlapAndAllowsAdjacentStart(t *testing.T) {
 func TestBookingConcurrentPartialOverlap(t *testing.T) {
 	server, pool := testServerAt(t, mondayMorning)
 	shortID := seedConsultation(t, pool)
-	hour := postJSON(t, server.URL+"/api/event-types", `{"title":"Разбор","durationMinutes":60}`, 201)
+	hour := postJSON(t, server.URL+"/api/event-types", `{"id":"review-session","title":"Разбор","durationMinutes":60}`, 201)
 	candidates := []struct{ id, start string }{
 		{hour["id"].(string), "2026-12-07T07:00:00Z"},
 		{shortID, "2026-12-07T07:30:00Z"},
+		{hour["id"].(string), "2026-12-07T07:30:00Z"},
 	}
 	start := make(chan struct{})
 	type outcome struct {
@@ -163,8 +164,8 @@ func TestBookingConcurrentPartialOverlap(t *testing.T) {
 			t.Fatalf("conflict code = %q", body.Code)
 		}
 	}
-	if statuses[201] != 1 || statuses[409] != 1 {
-		t.Fatalf("two overlapping requests returned %v, want one 201 and one 409", statuses)
+	if statuses[201] != 1 || statuses[409] != len(candidates)-1 {
+		t.Fatalf("overlapping requests returned %v, want one 201 and %d conflicts", statuses, len(candidates)-1)
 	}
 	var upcoming []struct{ ID string }
 	getJSON(t, server.URL+"/api/bookings/upcoming", &upcoming)

@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -105,9 +104,10 @@ func registerCreateBooking(mux *http.ServeMux, pool *pgxpool.Pool, now func() ti
 			return
 		}
 		err = pool.QueryRow(r.Context(), `INSERT INTO bookings(event_type_id, starts_at, ends_at, guest_name, guest_email, comment)
-            VALUES ($1,$2,$3,$4,$5,NULLIF($6,'')) RETURNING id`, b.eventID, confirmation.StartsAt, confirmation.EndsAt, b.name, b.email, b.comment).Scan(&confirmation.ID)
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23P01" && pgErr.ConstraintName == "bookings_no_overlap" {
+            VALUES ($1,$2,$3,$4,$5,NULLIF($6,''))
+            ON CONFLICT ON CONSTRAINT bookings_no_overlap DO NOTHING
+            RETURNING id`, b.eventID, confirmation.StartsAt, confirmation.EndsAt, b.name, b.email, b.comment).Scan(&confirmation.ID)
+		if errors.Is(err, pgx.ErrNoRows) {
 			writeError(w, http.StatusConflict, "slot_conflict", "", "Это время уже занято. Выберите другой слот")
 			return
 		}

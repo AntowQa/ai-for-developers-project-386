@@ -21,6 +21,7 @@ export function OwnerPage() {
     try {
       const { data, error } = await createEventType({
         body: {
+          id: String(values.get("id")),
           title: String(values.get("title")).trim(),
           durationMinutes: Number(values.get("durationMinutes")),
           ...(description && { description }),
@@ -55,6 +56,20 @@ export function OwnerPage() {
         <section aria-labelledby="create-type" className="panel flow">
           <h2 id="create-type">Новый тип встречи</h2>
           <form onSubmit={submit} className="form-fields">
+            <label className="text-sm font-medium">
+              ID типа встречи
+              <input
+                name="id"
+                required
+                maxLength={64}
+                pattern="[A-Za-z0-9_\-]{1,64}"
+                aria-describedby="event-id-hint"
+                className="field"
+              />
+            </label>
+            <p id="event-id-hint" className="field-hint">
+              До 64 символов: латинские буквы, цифры, дефис и подчёркивание.
+            </p>
             <label className="text-sm font-medium">
               Название
               <input name="title" required pattern=".*\S.*" className="field" />
@@ -101,6 +116,7 @@ export function OwnerPage() {
                     <Clock3 size={15} aria-hidden="true" />
                     {type.durationMinutes} мин
                   </span>
+                  <small>ID: {type.id}</small>
                   {type.description && <p>{type.description}</p>}
                 </li>
               ))}

@@ -13,7 +13,7 @@ func TestUpcomingBookings(t *testing.T) {
 	clock.Store(mondayMorning().Unix())
 	server, pool := testServerAt(t, func() time.Time { return time.Unix(clock.Load(), 0) })
 	shortID := seedConsultation(t, pool)
-	hourID := postJSON(t, server.URL+"/api/event-types", `{"title":"Разбор","durationMinutes":60}`, 201)["id"].(string)
+	hourID := postJSON(t, server.URL+"/api/event-types", `{"id":"review-session","title":"Разбор","durationMinutes":60}`, 201)["id"].(string)
 	bookings := server.URL + "/api/bookings"
 	// Create the later appointment first, without a comment.
 	later := postJSON(t, bookings, fmt.Sprintf(`{"eventTypeId":%q,"startsAt":"2026-12-07T08:30:00Z","guestName":"Ольга","guestEmail":"olga@example.org"}`, shortID), 201)

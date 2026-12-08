@@ -116,6 +116,7 @@ export interface components {
       comment?: string;
     };
     CreateEventType: {
+      id: string;
       title: string;
       description?: string;
       /** Format: int32 */
@@ -130,7 +131,11 @@ export interface components {
     };
     EventType: {
       id: string;
-    } & components["schemas"]["CreateEventType"];
+      title: string;
+      description?: string;
+      /** Format: int32 */
+      durationMinutes: number;
+    };
     Health: {
       /** @enum {string} */
       status: "ok";
@@ -356,6 +361,22 @@ export interface operations {
             /** @enum {string} */
             code: "invalid_json";
             message: string;
+          };
+        };
+      };
+      /** @description The request conflicts with the current state of the server. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "event_type_id_conflict";
+            /** @enum {string} */
+            field: "id";
+            /** @enum {string} */
+            message: "Этот ID типа встречи уже занят";
           };
         };
       };

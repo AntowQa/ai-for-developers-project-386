@@ -14,6 +14,11 @@ model Owner {
 
 model CreateEventType {
   @minLength(1)
+  @maxLength(64)
+  @pattern("^[A-Za-z0-9_-]{1,64}$")
+  id: string;
+
+  @minLength(1)
   @pattern("\\S")
   title: string;
 
@@ -24,9 +29,7 @@ model CreateEventType {
   durationMinutes: int32;
 }
 
-model EventType extends CreateEventType {
-  id: string;
-}
+model EventType is CreateEventType;
 
 model InternalErrorResponse {
   @statusCode statusCode: 500;
@@ -62,6 +65,14 @@ op createEventType(@body body: CreateEventType):
     }
   | InvalidJsonResponse
   | InvalidFieldResponse
+  | {
+      @statusCode statusCode: 409;
+      @body body: {
+        code: "event_type_id_conflict";
+        field: "id";
+        message: "Этот ID типа встречи уже занят";
+      };
+    }
   | InternalErrorResponse;
 
 model Catalog {

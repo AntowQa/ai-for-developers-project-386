@@ -23,6 +23,7 @@ test("гость выбирает доступный день и интерва�
   const desktopStarts = await starts.boundingBox();
   assert.ok(desktopStarts.x >= desktopDates.x + desktopDates.width);
   await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   const mobileDates = await dates.boundingBox();
   const mobileStarts = await starts.boundingBox();
   assert.ok(mobileStarts.y >= mobileDates.y + mobileDates.height);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { components } from "@/gen/schema";
 import { getUpcomingBookings } from "@/gen/sdk";
+import { CalendarDays } from "lucide-react";
 import { MeetingTime } from "./BookingForm";
 
 type UpcomingBooking = components["schemas"]["UpcomingBooking"];
@@ -45,23 +46,26 @@ export function UpcomingBookingsPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-2xl space-y-8 px-6 py-10 sm:py-16">
-      <header className="space-y-4">
-        <a href="/owner" className="text-sm underline underline-offset-4">
-          Панель владельца
-        </a>
-        <h1 className="text-3xl font-semibold tracking-tight">Предстоящие встречи</h1>
+    <main className="shell page">
+      <header className="page-heading">
+        <h1>Предстоящие встречи</h1>
       </header>
       {failed && <p role="alert">Не удалось загрузить записи. Обновите страницу.</p>}
       {!bookings && !failed && <p role="status">Загружаем записи…</p>}
-      {bookings?.length === 0 && <p>Пока нет предстоящих встреч.</p>}
+      {bookings?.length === 0 && (
+        <div className="panel flow">
+          <CalendarDays aria-hidden="true" />
+          <h2>Пока нет предстоящих встреч.</h2>
+          <p>Здесь появятся встречи, когда гости выберут время и подтвердят запись.</p>
+        </div>
+      )}
       {bookings && bookings.length > 0 && (
         <ol className="grid gap-4">
           {bookings.map((booking) => (
-            <li key={booking.id} className="space-y-3 rounded-lg border p-5">
-              <h2 className="text-xl font-semibold">{booking.eventTypeTitle}</h2>
+            <li key={booking.id} className="panel flow">
+              <h2>{booking.eventTypeTitle}</h2>
               <MeetingTime slot={booking} timeZone={booking.timeZone} />
-              <dl className="grid gap-3 border-t pt-3">
+              <dl className="guest-details">
                 <div>
                   <dt className="text-sm text-muted-foreground">Гость</dt>
                   <dd>{booking.guestName}</dd>

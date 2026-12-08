@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { ArrowLeft } from "lucide-react";
+import { BookingSteps } from "./BookingSteps";
 import { createBooking } from "@/gen/sdk";
 import type { components } from "@/gen/schema";
 
@@ -68,75 +70,67 @@ export function BookingForm({
     }
   }
 
-  const field = "mt-1 block w-full rounded-md border bg-background px-3 py-2";
   return (
-    <section className="space-y-5" aria-labelledby="booking-summary">
-      <button
-        type="button"
-        disabled={pending}
-        onClick={onBack}
-        className="text-sm underline underline-offset-4"
-      >
-        Назад к выбору времени
-      </button>
-      <div className="grid gap-6 sm:grid-cols-2">
-        <div className="space-y-2">
-          <h2 id="booking-summary" className="text-xl font-semibold">
-            {event.title}
-          </h2>
-          <p>
-            {owner.displayName} · {event.durationMinutes} мин
-          </p>
-          <MeetingTime slot={slot} timeZone={owner.timeZone} />
+    <>
+      <BookingSteps current={3} />
+      <section className="panel flow" aria-labelledby="guest-heading">
+        <button type="button" disabled={pending} onClick={onBack} className="back-link">
+          <ArrowLeft size={16} aria-hidden="true" /> Назад к выбору времени
+        </button>
+        <div className="split-layout">
+          <div className="meeting-summary flow">
+            <h2>{event.title}</h2>
+            <p>
+              {owner.displayName}, {event.durationMinutes} мин
+            </p>
+            <MeetingTime slot={slot} timeZone={owner.timeZone} />
+          </div>
+          <form onSubmit={submit}>
+            <fieldset disabled={pending} className="form-fields">
+              <legend id="guest-heading">Ваши контакты</legend>
+              <label className="block">
+                Имя
+                <input
+                  className="field"
+                  autoComplete="name"
+                  required
+                  value={guest.guestName}
+                  onChange={(e) => onChange({ ...guest, guestName: e.target.value })}
+                />
+              </label>
+              <label className="block">
+                Email
+                <input
+                  className="field"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={guest.guestEmail}
+                  onChange={(e) => onChange({ ...guest, guestEmail: e.target.value })}
+                />
+              </label>
+              <label className="block">
+                Комментарий (по желанию)
+                <textarea
+                  className="field"
+                  rows={3}
+                  value={guest.comment ?? ""}
+                  onChange={(e) => onChange({ ...guest, comment: e.target.value })}
+                />
+              </label>
+              {availabilityMessage && <p role="status">{availabilityMessage}</p>}
+              {failure && (
+                <p role="alert" className="text-destructive">
+                  {failure}
+                </p>
+              )}
+              <button type="submit" disabled={!!availabilityMessage} className="button">
+                {pending ? "Подтверждаем…" : "Подтвердить"}
+              </button>
+            </fieldset>
+          </form>
         </div>
-        <form onSubmit={submit}>
-          <fieldset disabled={pending} className="space-y-4">
-            <label className="block">
-              Имя
-              <input
-                className={field}
-                autoComplete="name"
-                required
-                value={guest.guestName}
-                onChange={(e) => onChange({ ...guest, guestName: e.target.value })}
-              />
-            </label>
-            <label className="block">
-              Email
-              <input
-                className={field}
-                type="email"
-                autoComplete="email"
-                required
-                value={guest.guestEmail}
-                onChange={(e) => onChange({ ...guest, guestEmail: e.target.value })}
-              />
-            </label>
-            <label className="block">
-              Комментарий (по желанию)
-              <textarea
-                className={field}
-                rows={3}
-                value={guest.comment ?? ""}
-                onChange={(e) => onChange({ ...guest, comment: e.target.value })}
-              />
-            </label>
-            {availabilityMessage && <p role="status">{availabilityMessage}</p>}
-            {failure && (
-              <p role="alert" className="text-destructive">
-                {failure}
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={!!availabilityMessage}
-              className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60"
-            >
-              {pending ? "Подтверждаем…" : "Подтвердить"}
-            </button>
-          </fieldset>
-        </form>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

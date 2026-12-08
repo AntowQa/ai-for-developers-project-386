@@ -5,7 +5,12 @@ import { chromium } from "playwright";
 test("владелец создаёт тип встречи, который гость видит в каталоге", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ baseURL: process.env.BOOKING_BASE_URL });
+  const page = await browser.newPage({
+    baseURL: process.env.BOOKING_BASE_URL,
+    viewport: { width: 320, height: 640 },
+    isMobile: true,
+    hasTouch: true,
+  });
   page.setDefaultTimeout(5000);
   await page.goto("/");
   await page.getByRole("link", { name: "Панель владельца" }).click();

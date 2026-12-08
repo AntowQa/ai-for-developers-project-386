@@ -5,7 +5,12 @@ import { chromium } from "playwright";
 test("после конфликта гость сохраняет данные и подтверждает другое время", async (t) => {
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ baseURL: process.env.BOOKING_BASE_URL });
+  const page = await browser.newPage({
+    baseURL: process.env.BOOKING_BASE_URL,
+    viewport: { width: 320, height: 640 },
+    isMobile: true,
+    hasTouch: true,
+  });
   page.setDefaultTimeout(5000);
   await page.goto("/booking");
   await page.getByRole("button", { name: "Консультация", exact: true }).click();

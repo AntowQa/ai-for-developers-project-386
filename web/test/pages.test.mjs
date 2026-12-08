@@ -20,7 +20,7 @@ test("главная объясняет назначение сервиса и �
   const html = renderToStaticMarkup(createElement(App, { pathname: "/" }));
 
   assert.match(html, /<h1[^>]*>Запись на звонок<\/h1>/);
-  assert.match(html, /выбрать удобное время для звонка/);
+  assert.match(html, /Выберите встречу и время в календаре/);
   assert.match(html, /<a\b[^>]*href="\/booking"[^>]*>Записаться на звонок<\/a>/);
 });
 

@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import type { components } from "@/gen/schema";
 import { getSlots } from "@/gen/sdk";
+import { ArrowLeft, CircleCheck } from "lucide-react";
+import { BookingSteps } from "./BookingSteps";
 import { BookingForm, MeetingTime, type GuestDetails } from "./BookingForm";
 
 type Availability = components["schemas"]["Availability"];
 type Slot = components["schemas"]["Slot"];
 type EventType = components["schemas"]["EventType"];
-
-const choiceStyle =
-  "rounded-md border px-3 py-2 text-sm enabled:hover:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground disabled:opacity-40";
 
 function calendarDays({ fromDate, throughDate, slots, timeZone }: Availability) {
   const localDate = new Intl.DateTimeFormat("sv-SE", {
@@ -33,6 +32,11 @@ const dateLabel = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "UTC",
   day: "numeric",
   month: "long",
+});
+const shortDate = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
 });
 const weekday = new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC", weekday: "short" });
 
@@ -102,12 +106,16 @@ export function SlotCalendar({
 
   if (confirmation) {
     return (
-      <section className="space-y-3" aria-labelledby="confirmed">
-        <h2 id="confirmed" className="text-2xl font-semibold">
+      <section className="panel flow confirmation" aria-labelledby="confirmed">
+        <CircleCheck size={40} aria-hidden="true" />
+        <h2 id="confirmed" tabIndex={-1} ref={(node) => node?.focus()}>
           Запись подтверждена
         </h2>
         <p>{confirmation.eventTypeTitle}</p>
         <MeetingTime slot={confirmation} timeZone={confirmation.timeZone} />
+        <a className="text-link" href="/">
+          Вернуться на главную
+        </a>
       </section>
     );
   }
@@ -146,64 +154,76 @@ export function SlotCalendar({
     minute: "2-digit",
   });
   return (
-    <section className="space-y-5" aria-labelledby="calendar-title">
-      <button type="button" className="text-sm underline underline-offset-4" onClick={onBack}>
-        Вернуться к типам встреч
-      </button>
-      <h2 id="calendar-title" className="text-xl font-semibold">
-        {event.title} · {event.durationMinutes} мин
-      </h2>
-      {failed && <p role="alert">Не удалось загрузить календарь. Обновите страницу.</p>}
-      {notice && <p role="alert">{notice}</p>}
-      {!calendar && !failed && <p role="status">Загружаем календарь…</p>}
-      {calendar && days && (
-        <div className="grid items-start gap-6 md:grid-cols-[3fr_2fr]">
-          <fieldset className="space-y-3">
-            <legend className="font-medium">Дата встречи</legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-2">
-              {Array.from(days, ([key, slots]) => {
-                const date = new Date(key + "T00:00:00Z");
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    disabled={!slots.length}
-                    className={choiceStyle}
-                    aria-pressed={key === chosenDate}
-                    onClick={() => {
-                      setChosenDate(key);
-                      setChosenSlot(undefined);
-                    }}
-                  >
-                    {dateLabel.format(date)}, {weekday.format(date)}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-          {calendar.slots.length === 0 && <p>В ближайшие две недели свободного времени нет.</p>}
-          {!!days.get(chosenDate)?.length && (
+    <>
+      <BookingSteps current={2} />
+      <section className="panel flow" aria-labelledby="calendar-title">
+        <button type="button" className="back-link" onClick={onBack}>
+          <ArrowLeft size={16} aria-hidden="true" /> Вернуться к типам встреч
+        </button>
+        <div>
+          <h2 id="calendar-title">Выберите дату и время</h2>
+          <p className="subtle">
+            {event.title}, {event.durationMinutes} мин
+          </p>
+        </div>
+        {failed && <p role="alert">Не удалось загрузить календарь. Обновите страницу.</p>}
+        {notice && <p role="alert">{notice}</p>}
+        {!calendar && !failed && <p role="status">Загружаем календарь…</p>}
+        {calendar && days && (
+          <div className="calendar-layout">
             <fieldset className="space-y-3">
-              <legend className="font-medium">Время начала по Москве</legend>
-              <div className="flex flex-wrap gap-2">
-                {days.get(chosenDate)?.map((slot) => (
-                  <button
-                    key={slot.startsAt}
-                    type="button"
-                    className={choiceStyle}
-                    onClick={() => {
-                      setNotice("");
-                      setChosenSlot(slot);
-                    }}
-                  >
-                    {timeLabel.format(new Date(slot.startsAt))}
-                  </button>
-                ))}
+              <legend>Дата встречи</legend>
+              <div className="days-grid">
+                {Array.from(days, ([key, slots]) => {
+                  const date = new Date(key + "T00:00:00Z");
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={!slots.length}
+                      className="day-choice"
+                      aria-label={dateLabel.format(date) + ", " + weekday.format(date)}
+                      aria-pressed={key === chosenDate}
+                      onClick={() => {
+                        setChosenDate(key);
+                        setChosenSlot(undefined);
+                      }}
+                    >
+                      <span>{weekday.format(date)}</span>
+                      <b>{shortDate.format(date)}</b>
+                    </button>
+                  );
+                })}
               </div>
             </fieldset>
-          )}
-        </div>
-      )}
-    </section>
+            {calendar.slots.length === 0 && <p>В ближайшие две недели свободного времени нет.</p>}
+            {calendar.slots.length > 0 && !days.get(chosenDate)?.length && (
+              <p className="time-hint">Выберите доступную дату, чтобы увидеть время начала.</p>
+            )}
+            {!!days.get(chosenDate)?.length && (
+              <fieldset className="space-y-3">
+                <legend>Время начала по Москве</legend>
+                <p className="subtle">{dateLabel.format(new Date(chosenDate + "T00:00:00Z"))}</p>
+                <div className="times-grid">
+                  {days.get(chosenDate)?.map((slot) => (
+                    <button
+                      key={slot.startsAt}
+                      type="button"
+                      className="time-choice"
+                      onClick={() => {
+                        setNotice("");
+                        setChosenSlot(slot);
+                      }}
+                    >
+                      {timeLabel.format(new Date(slot.startsAt))}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </div>
+        )}
+      </section>
+    </>
   );
 }

@@ -11,7 +11,7 @@ export DATABASE_URL="${DATABASE_URL:-postgres://booking:booking@127.0.0.1:54329/
 
 generated=$(mktemp -d)
 trap 'rm -rf "$generated"' EXIT
-pnpm --dir tools/sdkgen exec tsp format --check main.tsp
+(cd tools/sdkgen && pnpm exec tsp format --check ./*.tsp)
 GEN_DIR="$generated" pnpm --dir tools/sdkgen run generate
 for file in api/gen/openapi/openapi.yaml web/src/gen/schema.ts web/src/gen/sdk.ts; do
   if ! cmp "$file" "$generated/$file"; then

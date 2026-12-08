@@ -243,6 +243,19 @@ export interface operations {
               };
         };
       };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "internal_error";
+            message: string;
+          };
+        };
+      };
     };
   };
   getUpcomingBookings: {
@@ -263,6 +276,19 @@ export interface operations {
           "application/json": components["schemas"]["UpcomingBooking"][];
         };
       };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "internal_error";
+            message: string;
+          };
+        };
+      };
     };
   };
   getEventTypes: {
@@ -281,6 +307,19 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Catalog"];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "internal_error";
+            message: string;
+          };
         };
       };
     };
@@ -334,6 +373,19 @@ export interface operations {
           };
         };
       };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "internal_error";
+            message: string;
+          };
+        };
+      };
     };
   };
   getSlots: {
@@ -350,6 +402,7 @@ export interface operations {
       /** @description The request has succeeded. */
       200: {
         headers: {
+          "Booking-Refresh-After-Ms": number;
           [name: string]: unknown;
         };
         content: {
@@ -365,6 +418,19 @@ export interface operations {
           "application/json": {
             /** @enum {string} */
             code: "event_type_not_found";
+            message: string;
+          };
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "internal_error";
             message: string;
           };
         };

@@ -2,7 +2,6 @@ package booking
 
 import (
 	"context"
-	"log"
 	"net/http"
 	"time"
 
@@ -40,8 +39,7 @@ func registerUpcoming(mux *http.ServeMux, pool *pgxpool.Pool, now func() time.Ti
 		asOf := now()
 		bookings, err := readUpcoming(r.Context(), pool, asOf)
 		if err != nil {
-			log.Printf("read upcoming bookings: %v", err)
-			http.Error(w, "bookings unavailable", http.StatusInternalServerError)
+			writeInternalError(w, "read upcoming bookings", err)
 			return
 		}
 		w.Header().Set("Date", asOf.UTC().Format(http.TimeFormat))

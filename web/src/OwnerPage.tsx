@@ -1,31 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react";
-import type { components } from "@/gen/schema";
-import { createEventType, getEventTypes } from "@/gen/sdk";
+import { useState, type FormEvent } from "react";
+import { useCatalog } from "./useCatalog";
+import { createEventType } from "@/gen/sdk";
 
-type EventType = components["schemas"]["EventType"];
 const inputStyle = "mt-1 block w-full rounded-md border bg-background px-3 py-2 font-normal";
 
 export function OwnerPage() {
-  const [types, setTypes] = useState<EventType[]>();
-  const [loadFailed, setLoadFailed] = useState(false);
+  const { catalog, failed: loadFailed, setCatalog } = useCatalog();
+  const types = catalog?.eventTypes;
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const { data } = await getEventTypes({ signal: controller.signal });
-        if (controller.signal.aborted) return;
-        if (data) setTypes(data.eventTypes);
-        else setLoadFailed(true);
-      } catch {
-        if (!controller.signal.aborted) setLoadFailed(true);
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,7 +26,9 @@ export function OwnerPage() {
         },
       });
       if (data) {
-        setTypes((types) => [...(types ?? []), data]);
+        setCatalog(
+          (current) => current && { ...current, eventTypes: [...current.eventTypes, data] },
+        );
         form.reset();
       } else {
         setError(error?.message ?? "Не удалось создать тип встречи. Попробуйте ещё раз.");

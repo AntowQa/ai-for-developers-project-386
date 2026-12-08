@@ -6,8 +6,10 @@ model CreateBookingRequest {
   eventTypeId: string;
   startsAt: offsetDateTime;
   guestName: string;
+
   @format("email")
   guestEmail: string;
+
   comment?: string;
 }
 
@@ -25,6 +27,7 @@ op createBooking(@body body: CreateBookingRequest):
       @statusCode statusCode: 201;
       @body body: BookingConfirmation;
     }
+  | InternalErrorResponse
   | InvalidJsonResponse
   | EventTypeNotFoundResponse
   | InvalidFieldResponse
@@ -46,11 +49,13 @@ op createBooking(@body body: CreateBookingRequest):
 
 model UpcomingBooking extends BookingConfirmation {
   guestName: string;
+
   @format("email")
   guestEmail: string;
+
   comment?: string;
 }
 
 @get
 @route("/api/bookings/upcoming")
-op getUpcomingBookings(): UpcomingBooking[];
+op getUpcomingBookings(): UpcomingBooking[] | InternalErrorResponse;

@@ -2,7 +2,6 @@ package booking
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 	"strings"
 
@@ -36,8 +35,7 @@ func registerCreateEventType(mux *http.ServeMux, pool *pgxpool.Pool) {
 		err := pool.QueryRow(r.Context(), `INSERT INTO event_types (title, duration_minutes, description)
    VALUES ($1,$2,$3) RETURNING id`, event.Title, event.DurationMinutes, event.Description).Scan(&event.ID)
 		if err != nil {
-			log.Printf("create event type: %v", err)
-			http.Error(w, "could not create event type", http.StatusInternalServerError)
+			writeInternalError(w, "create event type", err)
 			return
 		}
 		writeJSON(w, http.StatusCreated, event)

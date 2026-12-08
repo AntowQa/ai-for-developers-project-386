@@ -56,6 +56,15 @@ func TestEventTypeRequestBody(t *testing.T) {
 	}
 }
 
+func TestEventTypeDatabaseFailureIsJSON(t *testing.T) {
+	server, pool := testServer(t)
+	pool.Close()
+	errorBody := postJSON(t, server.URL+"/api/event-types", `{"title":"Встреча","durationMinutes":30}`, 500)
+	if errorBody["code"] != "internal_error" || errorBody["message"] == "" {
+		t.Fatalf("unexpected error body: %#v", errorBody)
+	}
+}
+
 func TestEventTypeDurationBounds(t *testing.T) {
 	server, _ := testServer(t)
 	for _, minutes := range []int{1, 540} {

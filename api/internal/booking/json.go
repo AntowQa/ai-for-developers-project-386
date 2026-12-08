@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 )
@@ -16,6 +17,11 @@ type apiError struct {
 
 func writeError(w http.ResponseWriter, status int, code, field, message string) {
 	writeJSON(w, status, apiError{Code: code, Field: field, Message: message})
+}
+
+func writeInternalError(w http.ResponseWriter, operation string, err error) {
+	log.Printf("%s: %v", operation, err)
+	writeError(w, http.StatusInternalServerError, "internal_error", "", "Не удалось выполнить запрос")
 }
 
 func invalidField(w http.ResponseWriter, field, message string) {

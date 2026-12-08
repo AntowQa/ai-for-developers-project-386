@@ -22,6 +22,14 @@ model EventTypeNotFoundResponse {
   };
 }
 
+model AvailabilityResponse {
+  @header("Booking-Refresh-After-Ms") refreshAfterMs: int32;
+  @body body: Availability;
+}
+
 @get
 @route("/api/event-types/{id}/slots")
-op getSlots(@path id: string): Availability | EventTypeNotFoundResponse;
+op getSlots(@path id: string):
+  | AvailabilityResponse
+  | EventTypeNotFoundResponse
+  | InternalErrorResponse;

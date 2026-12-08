@@ -28,6 +28,14 @@ model EventType extends CreateEventType {
   id: string;
 }
 
+model InternalErrorResponse {
+  @statusCode statusCode: 500;
+  @body body: {
+    code: "internal_error";
+    message: string;
+  };
+}
+
 model InvalidJsonResponse {
   @statusCode statusCode: 400;
   @body body: {
@@ -53,7 +61,8 @@ op createEventType(@body body: CreateEventType):
       @body body: EventType;
     }
   | InvalidJsonResponse
-  | InvalidFieldResponse;
+  | InvalidFieldResponse
+  | InternalErrorResponse;
 
 model Catalog {
   owner: Owner;
@@ -62,7 +71,7 @@ model Catalog {
 
 @get
 @route("/api/event-types")
-op getEventTypes(): Catalog;
+op getEventTypes(): Catalog | InternalErrorResponse;
 
 model Health {
   status: "ok";

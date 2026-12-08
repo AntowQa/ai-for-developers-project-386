@@ -2,7 +2,6 @@ package booking
 
 import (
 	"errors"
-	"log"
 	"net/http"
 	"net/mail"
 	"regexp"
@@ -44,8 +43,14 @@ func readBooking(w http.ResponseWriter, r *http.Request) (bookingRequest, bool) 
 	}
 	startText, ok := stringField(fields, "startsAt")
 	start, err := time.Parse(time.RFC3339, startText)
-	if !ok || err != nil || !rfc3339Start.MatchString(startText) {
+	parts := rfc3339Start.FindStringSubmatch(startText)
+	if !ok || err != nil || parts == nil {
 		invalidField(w, "startsAt", "Укажите дату и время с часовым поясом")
+		return b, false
+	}
+	// Go truncates a fraction beyond nanoseconds. Inspect the input before accepting a grid start.
+	if strings.ContainsAny(parts[1], "123456789") {
+		invalidSlot(w)
 		return b, false
 	}
 	b.start = start
@@ -73,6 +78,10 @@ func readBooking(w http.ResponseWriter, r *http.Request) (bookingRequest, bool) 
 	return b, true
 }
 
+func invalidSlot(w http.ResponseWriter) {
+	writeError(w, http.StatusUnprocessableEntity, "invalid_slot", "startsAt", "Выберите время из календаря")
+}
+
 func registerCreateBooking(mux *http.ServeMux, pool *pgxpool.Pool, now func() time.Time) {
 	mux.HandleFunc("POST /api/bookings", func(w http.ResponseWriter, r *http.Request) {
 		b, ok := readBooking(w, r)
@@ -87,13 +96,12 @@ func registerCreateBooking(mux *http.ServeMux, pool *pgxpool.Pool, now func() ti
 			return
 		}
 		if err != nil {
-			log.Printf("read event type: %v", err)
-			http.Error(w, "could not read event type", http.StatusInternalServerError)
+			writeInternalError(w, "read event type", err)
 			return
 		}
 		confirmation.Slot, ok = newSchedule(now()).slot(b.start, duration)
 		if !ok {
-			writeError(w, http.StatusUnprocessableEntity, "invalid_slot", "startsAt", "Выберите время из календаря")
+			invalidSlot(w)
 			return
 		}
 		err = pool.QueryRow(r.Context(), `INSERT INTO bookings(event_type_id, starts_at, ends_at, guest_name, guest_email, comment)
@@ -104,8 +112,7 @@ func registerCreateBooking(mux *http.ServeMux, pool *pgxpool.Pool, now func() ti
 			return
 		}
 		if err != nil {
-			log.Printf("create booking: %v", err)
-			http.Error(w, "could not create booking", http.StatusInternalServerError)
+			writeInternalError(w, "create booking", err)
 			return
 		}
 		writeJSON(w, http.StatusCreated, confirmation)

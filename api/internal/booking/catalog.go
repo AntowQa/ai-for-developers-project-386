@@ -3,7 +3,6 @@ package booking
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"net/http"
 	"time"
 
@@ -45,8 +44,7 @@ func Register(mux *http.ServeMux, pool *pgxpool.Pool, now func() time.Time) {
 	mux.HandleFunc("GET /api/event-types", func(w http.ResponseWriter, r *http.Request) {
 		events, err := readEventTypes(r.Context(), pool)
 		if err != nil {
-			log.Printf("read catalog: %v", err)
-			http.Error(w, "catalog unavailable", http.StatusInternalServerError)
+			writeInternalError(w, "read catalog", err)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")

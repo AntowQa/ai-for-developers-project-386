@@ -30,12 +30,11 @@ func TestCreateBookingConfirmsSlot(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("confirmation = %#v, want %#v", got, want)
 	}
-	var name, email, comment string
-	if err := pool.QueryRow(t.Context(), "SELECT guest_name, guest_email, comment FROM bookings WHERE id=$1", id).Scan(&name, &email, &comment); err != nil {
-		t.Fatal(err)
-	}
-	if name != "Иван" || email != "ivan@example.org" || comment != "Обсудим макет" {
-		t.Fatalf("guest = %q, %q, %q", name, email, comment)
+	var upcoming []map[string]string
+	getJSON(t, server.URL+"/api/bookings/upcoming", &upcoming)
+	if len(upcoming) != 1 || upcoming[0]["id"] != id || upcoming[0]["guestName"] != "Иван" ||
+		upcoming[0]["guestEmail"] != "ivan@example.org" || upcoming[0]["comment"] != "Обсудим макет" {
+		t.Fatalf("unexpected owner view: %#v", upcoming)
 	}
 }
 
@@ -66,6 +65,7 @@ func TestCreateBookingValidation(t *testing.T) {
 		{"weekend", "startsAt", "2026-12-12T06:00:00Z", 422, "invalid_slot"},
 		{"off grid", "startsAt", "2026-12-07T07:15:00Z", 422, "invalid_slot"},
 		{"fractional second", "startsAt", "2026-12-07T07:00:00.01Z", 422, "invalid_slot"},
+		{"subnanosecond offset from grid", "startsAt", "2026-12-07T07:00:00.0000000001Z", 422, "invalid_slot"},
 		{"outside working hours", "startsAt", "2026-12-08T05:30:00Z", 422, "invalid_slot"},
 		{"beyond closing", "startsAt", "2026-12-07T15:00:00Z", 422, "invalid_slot"},
 		{"missing name", "guestName", nil, 422, "invalid_field"},
@@ -193,13 +193,16 @@ func TestBookingOptionalComment(t *testing.T) {
 		{"2026-12-07T07:30:00Z", `,"comment":"   "`},
 	} {
 		payload := fmt.Sprintf(`{"eventTypeId":%q,"startsAt":%q,"guestName":"Иван","guestEmail":"i@example.org"%s}`, id, tc.start, tc.comment)
-		got := postJSON(t, server.URL+"/api/bookings", payload, 201)
-		var empty bool
-		if err := pool.QueryRow(t.Context(), "SELECT comment IS NULL FROM bookings WHERE id=$1", got["id"]).Scan(&empty); err != nil {
-			t.Fatal(err)
-		}
-		if !empty {
-			t.Fatalf("expected no stored comment for %s", tc.start)
+		postJSON(t, server.URL+"/api/bookings", payload, 201)
+	}
+	var upcoming []map[string]string
+	getJSON(t, server.URL+"/api/bookings/upcoming", &upcoming)
+	if len(upcoming) != 2 {
+		t.Fatalf("got %d bookings, want 2", len(upcoming))
+	}
+	for _, booking := range upcoming {
+		if _, present := booking["comment"]; present {
+			t.Fatalf("unexpected comment for %s", booking["id"])
 		}
 	}
 }

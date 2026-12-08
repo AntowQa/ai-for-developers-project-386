@@ -21,8 +21,11 @@ try {
   await page.getByRole("button", { name: title, exact: true }).click();
   const { slots } = await (await slotsResponse).json();
   const halfHour = 30 * 60 * 1000;
+  const earliestStart = Date.now() + 5 * 60 * 1000;
   const slot = slots.find(
-    (s, i) => Date.parse(slots[i + 1]?.startsAt) - Date.parse(s.startsAt) === halfHour,
+    (s, i) =>
+      Date.parse(s.startsAt) > earliestStart &&
+      Date.parse(slots[i + 1]?.startsAt) - Date.parse(s.startsAt) === halfHour,
   );
   assert.ok(slot, "Нужны два свободных старта с разницей в полчаса");
   const start = new Date(slot.startsAt);
@@ -38,12 +41,13 @@ try {
     .click();
   await page.getByLabel("Имя", { exact: true }).fill("Тестовый гость");
   await page.getByLabel("Email", { exact: true }).fill(email);
-  const created = page.waitForResponse(
+  const response = page.waitForResponse(
     (r) => r.url().endsWith("/api/bookings") && r.request().method() === "POST",
   );
   await page.getByRole("button", { name: "Подтвердить" }).click();
-  assert.equal((await created).status(), 201);
-  const booking = await (await created).json();
+  const created = await response;
+  assert.equal(created.status(), 201);
+  const booking = await created.json();
   await page.getByRole("heading", { name: "Запись подтверждена" }).waitFor();
 
   const conflict = await page.request.post("/api/bookings", {

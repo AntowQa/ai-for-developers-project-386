@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
+	"path"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -50,15 +52,18 @@ func Run(ctx context.Context) error {
 
 	handler := NewHandler(pool, time.Now)
 	if root := os.Getenv("WEB_ROOT"); root != "" {
+		dist := os.DirFS(root)
+		files := http.FileServerFS(dist)
 		mux := http.NewServeMux()
 		mux.Handle("/api/", handler)
-		mux.Handle("/", http.FileServer(http.Dir(root)))
-		for _, path := range []string{"/booking", "/owner", "/owner/bookings"} {
-			mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
-				http.ServeFile(w, r, filepath.Join(root, "index.html"))
-			})
-			mux.Handle("GET "+path+"/{$}", http.RedirectHandler(path, http.StatusPermanentRedirect))
-		}
+		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+			name := path.Clean(strings.TrimPrefix(r.URL.Path, "/"))
+			if _, err := fs.Stat(dist, name); errors.Is(err, fs.ErrNotExist) {
+				http.ServeFileFS(w, r, dist, "index.html")
+				return
+			}
+			files.ServeHTTP(w, r)
+		})
 		handler = mux
 	}
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}

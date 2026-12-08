@@ -78,7 +78,7 @@ func TestAPI(t *testing.T) {
 		if err := json.NewDecoder(resp.Body).Decode(&body); err != nil || body.Status != "ok" {
 			t.Fatalf("decode health response: status %q, error %v", body.Status, err)
 		}
-		for _, path := range []string{"/", "/booking", "/owner", "/owner/bookings/"} {
+		for _, path := range []string{"/", "/booking", "/owner", "/owner/bookings/", "/new-client-route"} {
 			req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+path, nil)
 			if err != nil {
 				t.Fatal(err)

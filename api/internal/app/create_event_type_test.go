@@ -59,7 +59,7 @@ func TestEventTypeRequestBody(t *testing.T) {
 func TestEventTypeDatabaseFailureIsJSON(t *testing.T) {
 	server, pool := testServer(t)
 	pool.Close()
-	errorBody := postJSON(t, server.URL+"/api/event-types", `{"title":"Встреча","durationMinutes":30}`, 500)
+	errorBody := postJSON(t, server.URL+"/api/event-types", `{"id":"intro","title":"Встреча","durationMinutes":30}`, 500)
 	if errorBody["code"] != "internal_error" || errorBody["message"] == "" {
 		t.Fatalf("unexpected error body: %#v", errorBody)
 	}
@@ -67,10 +67,10 @@ func TestEventTypeDatabaseFailureIsJSON(t *testing.T) {
 
 func TestEventTypeDurationBounds(t *testing.T) {
 	server, _ := testServer(t)
-	for _, minutes := range []int{1, 540} {
-		body := fmt.Sprintf(`{"id":"client-id","title":"Встреча","description":"Детали","durationMinutes":%d}`, minutes)
+	for id, minutes := range map[string]int{"x": 1, "X": 540} {
+		body := fmt.Sprintf(`{"id":%q,"title":"Встреча","description":"Детали","durationMinutes":%d}`, id, minutes)
 		created := postJSON(t, server.URL+"/api/event-types", body, 201)
-		if created["durationMinutes"] != float64(minutes) || created["description"] != "Детали" || created["id"] == "client-id" {
+		if created["durationMinutes"] != float64(minutes) || created["description"] != "Детали" || created["id"] != id {
 			t.Fatalf("created = %#v", created)
 		}
 	}
@@ -79,16 +79,25 @@ func TestEventTypeDurationBounds(t *testing.T) {
 func TestInvalidEventType(t *testing.T) {
 	server, _ := testServer(t)
 	cases := []struct{ name, body, field string }{
-		{"missing title", `{"durationMinutes":20}`, "title"},
-		{"blank title", `{"title":"  \t","durationMinutes":20}`, "title"},
-		{"wrong title type", `{"title":23,"durationMinutes":20}`, "title"},
-		{"missing duration", `{"title":"Event"}`, "durationMinutes"},
-		{"zero duration", `{"title":"Event","durationMinutes":0}`, "durationMinutes"},
-		{"too long", `{"title":"Event","durationMinutes":541}`, "durationMinutes"},
-		{"fractional duration", `{"title":"Event","durationMinutes":1.5}`, "durationMinutes"},
-		{"string duration", `{"title":"Event","durationMinutes":"25"}`, "durationMinutes"},
-		{"wrong description type", `{"title":"Event","durationMinutes":20,"description":5}`, "description"},
-		{"null description", `{"title":"Event","durationMinutes":20,"description":null}`, "description"},
+		{"missing id", `{"title":"Event","durationMinutes":20}`, "id"},
+		{"null id", `{"id":null,"title":"Event","durationMinutes":20}`, "id"},
+		{"numeric id", `{"id":5,"title":"Event","durationMinutes":20}`, "id"},
+		{"empty id", `{"id":"","title":"Event","durationMinutes":20}`, "id"},
+		{"leading space", `{"id":" intro","title":"Event","durationMinutes":20}`, "id"},
+		{"trailing newline", `{"id":"intro\n","title":"Event","durationMinutes":20}`, "id"},
+		{"slash", `{"id":"a/b","title":"Event","durationMinutes":20}`, "id"},
+		{"non-ASCII id", `{"id":"встреча","title":"Event","durationMinutes":20}`, "id"},
+		{"long id", fmt.Sprintf(`{"id":%q,"title":"Event","durationMinutes":20}`, strings.Repeat("a", 65)), "id"},
+		{"missing title", `{"id":"intro","durationMinutes":20}`, "title"},
+		{"blank title", `{"id":"intro","title":"  \t","durationMinutes":20}`, "title"},
+		{"wrong title type", `{"id":"intro","title":23,"durationMinutes":20}`, "title"},
+		{"missing duration", `{"id":"intro","title":"Event"}`, "durationMinutes"},
+		{"zero duration", `{"id":"intro","title":"Event","durationMinutes":0}`, "durationMinutes"},
+		{"too long", `{"id":"intro","title":"Event","durationMinutes":541}`, "durationMinutes"},
+		{"fractional duration", `{"id":"intro","title":"Event","durationMinutes":1.5}`, "durationMinutes"},
+		{"string duration", `{"id":"intro","title":"Event","durationMinutes":"25"}`, "durationMinutes"},
+		{"wrong description type", `{"id":"intro","title":"Event","durationMinutes":20,"description":5}`, "description"},
+		{"null description", `{"id":"intro","title":"Event","durationMinutes":20,"description":null}`, "description"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -103,14 +112,15 @@ func TestInvalidEventType(t *testing.T) {
 func TestCreateEventTypeAppearsInCatalog(t *testing.T) {
 	server, _ := testServer(t)
 	url := server.URL + "/api/event-types"
-	created := postJSON(t, url, `{"title":"Разбор","durationMinutes":25}`, 201)
-	id, ok := created["id"].(string)
-	if !ok || id == "" {
-		t.Fatalf("missing server ID: %#v", created)
-	}
+	id := strings.Repeat("Ab0_", 15) + "-xyz"
+	created := postJSON(t, url, fmt.Sprintf(`{"id":%q,"title":"Разбор","durationMinutes":25}`, id), 201)
 	want := map[string]any{"title": "Разбор", "durationMinutes": float64(25), "id": id}
 	if !reflect.DeepEqual(created, want) {
 		t.Fatalf("created = %#v, want %#v", created, want)
+	}
+	duplicate := postJSON(t, url, fmt.Sprintf(`{"id":%q,"title":"Другая встреча","durationMinutes":45}`, id), 409)
+	if duplicate["code"] != "event_type_id_conflict" || duplicate["field"] != "id" || duplicate["message"] != "Этот ID типа встречи уже занят" {
+		t.Fatalf("duplicate error = %#v", duplicate)
 	}
 	var catalog struct{ EventTypes []map[string]any }
 	getJSON(t, url, &catalog)

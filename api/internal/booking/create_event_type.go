@@ -3,10 +3,13 @@ package booking
 import (
 	"encoding/json"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+var eventTypeIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 func registerCreateEventType(mux *http.ServeMux, pool *pgxpool.Pool) {
 	mux.HandleFunc("POST /api/event-types", func(w http.ResponseWriter, r *http.Request) {
@@ -14,12 +17,17 @@ func registerCreateEventType(mux *http.ServeMux, pool *pgxpool.Pool) {
 		if !ok {
 			return
 		}
+		id, ok := stringField(fields, "id")
+		if !ok || !eventTypeIDPattern.MatchString(id) {
+			invalidField(w, "id", "Введите от 1 до 64 латинских букв, цифр, дефисов или подчёркиваний")
+			return
+		}
 		title, ok := stringField(fields, "title")
 		if !ok || strings.TrimSpace(title) == "" {
 			invalidField(w, "title", "Введите название")
 			return
 		}
-		event := EventType{Title: strings.TrimSpace(title)}
+		event := EventType{ID: id, Title: strings.TrimSpace(title)}
 		if err := json.Unmarshal(fields["durationMinutes"], &event.DurationMinutes); err != nil || event.DurationMinutes < 1 || event.DurationMinutes > 540 {
 			invalidField(w, "durationMinutes", "Укажите целое число от 1 до 540")
 			return
@@ -32,10 +40,14 @@ func registerCreateEventType(mux *http.ServeMux, pool *pgxpool.Pool) {
 			}
 			event.Description = &description
 		}
-		err := pool.QueryRow(r.Context(), `INSERT INTO event_types (title, duration_minutes, description)
-   VALUES ($1,$2,$3) RETURNING id`, event.Title, event.DurationMinutes, event.Description).Scan(&event.ID)
+		result, err := pool.Exec(r.Context(), `INSERT INTO event_types (id, title, duration_minutes, description)
+			VALUES ($1,$2,$3,$4) ON CONFLICT (id) DO NOTHING`, event.ID, event.Title, event.DurationMinutes, event.Description)
 		if err != nil {
 			writeInternalError(w, "create event type", err)
+			return
+		}
+		if result.RowsAffected() == 0 {
+			writeError(w, http.StatusConflict, "event_type_id_conflict", "id", "Этот ID типа встречи уже занят")
 			return
 		}
 		writeJSON(w, http.StatusCreated, event)

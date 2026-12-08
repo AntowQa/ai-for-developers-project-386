@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.2.0](https://github.com/AntowQa/ai-for-developers-project-386/compare/v1.1.0...v1.2.0) (2026-12-08)
+
+
+### Features
+
+* **booking:** accept owner-defined event type IDs and handle slot conflicts ([31bf6f9](https://github.com/AntowQa/ai-for-developers-project-386/commit/31bf6f944eb07d340f49ec0fc74e73d57cd8ba2c))
+* **booking:** дать владельцу задавать ID типа встречи и возвращать 409 при пересечении записей ([e92405f](https://github.com/AntowQa/ai-for-developers-project-386/commit/e92405f20abced532fe0057bc3c292fc477416a0))
+* **web:** generate meeting UUIDs and simplify meeting labels ([#11](https://github.com/AntowQa/ai-for-developers-project-386/issues/11)) ([2d6b442](https://github.com/AntowQa/ai-for-developers-project-386/commit/2d6b442b1e73d9dcb3f7f5d7a605f0884747eb05))
+
+
+### Bug Fixes
+
+* **contract:** generate Go routes and verify all artifacts ([#10](https://github.com/AntowQa/ai-for-developers-project-386/issues/10), [#13](https://github.com/AntowQa/ai-for-developers-project-386/issues/13)) ([0517f09](https://github.com/AntowQa/ai-for-developers-project-386/commit/0517f0965d877b3d3ed9a1528e7347d750fa5d42))
+* **contract:** генерировать маршруты Go и проверять все артефакты ([#10](https://github.com/AntowQa/ai-for-developers-project-386/issues/10), [#13](https://github.com/AntowQa/ai-for-developers-project-386/issues/13)) ([d7281c7](https://github.com/AntowQa/ai-for-developers-project-386/commit/d7281c7d7d9829eb48e2e02c77414e6d1d6d5290))
+* **contract:** описать нормализацию email гостя ([#13](https://github.com/AntowQa/ai-for-developers-project-386/issues/13)) ([d3e27b5](https://github.com/AntowQa/ai-for-developers-project-386/commit/d3e27b56b3796c2cedbbe83c941c5f83f5da9a97))
+
 ## [1.1.0](https://github.com/AntowQa/ai-for-developers-project-386/compare/v1.0.0...v1.1.0) (2026-12-08)
 
 

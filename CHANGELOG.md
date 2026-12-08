@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/AntowQa/ai-for-developers-project-386/compare/v1.0.0...v1.1.0) (2026-12-08)
+
+
+### Features
+
+* **web:** clarify the booking steps and adapt the interface for mobile ([295f147](https://github.com/AntowQa/ai-for-developers-project-386/commit/295f147863e1f592e088c48864032ac5338cf552))
+
 ## 1.0.0 (2026-12-08)
 
 

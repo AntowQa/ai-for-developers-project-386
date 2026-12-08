@@ -55,23 +55,50 @@ export function SlotCalendar({
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    const controller = new AbortController();
+    if (confirmation) return;
+    let active: AbortController | undefined;
+    let timer: number | undefined;
+
+    function cancel() {
+      active?.abort();
+      window.clearTimeout(timer);
+    }
     async function load() {
+      cancel();
+      setCalendar(undefined);
+      setFailed(false);
+      if (document.hidden) return;
+      const controller = new AbortController();
+      active = controller;
+      const requestedAt = performance.now();
       try {
-        const { data } = await getSlots({
+        const { data, response } = await getSlots({
           params: { path: { id: event.id } },
           signal: controller.signal,
         });
         if (controller.signal.aborted) return;
-        if (data) setCalendar(data);
-        else setFailed(true);
+        const lifetime = response.headers.get("Booking-Refresh-After-Ms");
+        if (!data || lifetime === null || !Number.isFinite(Number(lifetime))) {
+          setFailed(true);
+          return;
+        }
+        // Count request latency against the server's validity interval.
+        const remaining = Number(lifetime) - (performance.now() - requestedAt);
+        if (remaining > 0) setCalendar(data);
+        timer = window.setTimeout(load, Math.max(0, remaining));
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       }
     }
     void load();
-    return () => controller.abort();
-  }, [event.id, revision]);
+    window.addEventListener("focus", load);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      cancel();
+      window.removeEventListener("focus", load);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [event.id, revision, confirmation]);
 
   if (confirmation) {
     return (
@@ -85,12 +112,19 @@ export function SlotCalendar({
     );
   }
   if (chosenSlot) {
+    let availabilityMessage = "";
+    if (failed)
+      availabilityMessage = "Не удалось проверить доступность времени. Обновите страницу.";
+    else if (!calendar) availabilityMessage = "Проверяем доступность времени…";
+    else if (!calendar.slots.some((slot) => slot.startsAt === chosenSlot.startsAt))
+      availabilityMessage = "Это время больше недоступно. Выберите другой слот.";
     return (
       <BookingForm
         event={event}
         slot={chosenSlot}
         owner={owner}
         guest={guest}
+        availabilityMessage={availabilityMessage}
         onChange={setGuest}
         onBack={() => setChosenSlot(undefined)}
         onConfirmed={setConfirmation}
@@ -123,10 +157,10 @@ export function SlotCalendar({
       {notice && <p role="alert">{notice}</p>}
       {!calendar && !failed && <p role="status">Загружаем календарь…</p>}
       {calendar && days && (
-        <>
+        <div className="grid items-start gap-6 md:grid-cols-[3fr_2fr]">
           <fieldset className="space-y-3">
             <legend className="font-medium">Дата встречи</legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-2">
               {Array.from(days, ([key, slots]) => {
                 const date = new Date(key + "T00:00:00Z");
                 return (
@@ -148,7 +182,7 @@ export function SlotCalendar({
             </div>
           </fieldset>
           {calendar.slots.length === 0 && <p>В ближайшие две недели свободного времени нет.</p>}
-          {chosenDate && (
+          {!!days.get(chosenDate)?.length && (
             <fieldset className="space-y-3">
               <legend className="font-medium">Время начала по Москве</legend>
               <div className="flex flex-wrap gap-2">
@@ -168,7 +202,7 @@ export function SlotCalendar({
               </div>
             </fieldset>
           )}
-        </>
+        </div>
       )}
     </section>
   );

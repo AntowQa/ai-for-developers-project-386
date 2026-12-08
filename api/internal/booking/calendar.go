@@ -2,10 +2,9 @@ package booking
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"log"
 	"net/http"
+	"strconv"
 	"time"
 	_ "time/tzdata"
 
@@ -13,7 +12,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const ownerTimeZone = "Europe/Moscow"
+const (
+	ownerTimeZone    = "Europe/Moscow"
+	workdayStartHour = 9
+	workdayEndHour   = 18
+	slotStepMinutes  = 30
+)
 
 var ownerLocation = func() *time.Location {
 	location, err := time.LoadLocation(ownerTimeZone)
@@ -50,10 +54,10 @@ func newSchedule(now time.Time) schedule {
 func (s schedule) slot(start time.Time, durationMinutes int) (Slot, bool) {
 	start = start.In(ownerLocation)
 	end := start.Add(time.Duration(durationMinutes) * time.Minute)
-	closeTime := time.Date(start.Year(), start.Month(), start.Day(), 18, 0, 0, 0, ownerLocation)
+	closeTime := time.Date(start.Year(), start.Month(), start.Day(), workdayEndHour, 0, 0, 0, ownerLocation)
 	if !start.After(s.now) || !start.Before(s.afterLastDay) ||
 		start.Weekday() == time.Saturday || start.Weekday() == time.Sunday ||
-		start.Hour() < 9 || start.Minute()%30 != 0 || start.Second() != 0 || start.Nanosecond() != 0 ||
+		start.Hour() < workdayStartHour || start.Minute()%slotStepMinutes != 0 || start.Second() != 0 || start.Nanosecond() != 0 ||
 		end.After(closeTime) {
 		return Slot{}, false
 	}
@@ -68,7 +72,7 @@ func (s schedule) availability(duration int, occupied []Slot) availability {
 		Slots:       []Slot{},
 	}
 	for day := s.firstDay; day.Before(s.afterLastDay); day = day.AddDate(0, 0, 1) {
-		for minutes := 9 * 60; minutes < 18*60; minutes += 30 {
+		for minutes := workdayStartHour * 60; minutes < workdayEndHour*60; minutes += slotStepMinutes {
 			start := day.Add(time.Duration(minutes) * time.Minute)
 			for len(occupied) > 0 && !occupied[0].EndsAt.After(start) {
 				occupied = occupied[1:]
@@ -97,24 +101,26 @@ func registerCalendar(mux *http.ServeMux, pool *pgxpool.Pool, now func() time.Ti
 		var duration int
 		err := pool.QueryRow(r.Context(), "SELECT duration_minutes FROM event_types WHERE id=$1", r.PathValue("id")).Scan(&duration)
 		if errors.Is(err, pgx.ErrNoRows) {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusNotFound)
-			_ = json.NewEncoder(w).Encode(map[string]string{"code": "event_type_not_found", "message": "Тип встречи не найден"})
+			writeError(w, http.StatusNotFound, "event_type_not_found", "", "Тип встречи не найден")
 			return
 		}
 		if err != nil {
-			log.Printf("read event type: %v", err)
-			http.Error(w, "calendar unavailable", http.StatusInternalServerError)
+			writeInternalError(w, "read event type", err)
 			return
 		}
 		schedule := newSchedule(now())
 		occupied, err := schedule.occupied(r.Context(), pool)
 		if err != nil {
-			log.Printf("read occupied slots: %v", err)
-			http.Error(w, "calendar unavailable", http.StatusInternalServerError)
+			writeInternalError(w, "read occupied slots", err)
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(schedule.availability(duration, occupied))
+		calendar := schedule.availability(duration, occupied)
+		refreshAt := schedule.firstDay.AddDate(0, 0, 1)
+		if len(calendar.Slots) > 0 && calendar.Slots[0].StartsAt.Before(refreshAt) {
+			refreshAt = calendar.Slots[0].StartsAt
+		}
+		w.Header().Set("Booking-Refresh-After-Ms", strconv.FormatInt(refreshAt.Sub(schedule.now).Milliseconds(), 10))
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, calendar)
 	})
 }

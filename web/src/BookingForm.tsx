@@ -13,6 +13,7 @@ type Props = {
   slot: Models["Slot"];
   owner: Models["Owner"];
   guest: GuestDetails;
+  availabilityMessage: string;
   onChange: (guest: GuestDetails) => void;
   onBack: () => void;
   onUnavailable: (message: string) => void;
@@ -38,6 +39,7 @@ export function BookingForm({
   slot,
   owner,
   guest,
+  availabilityMessage,
   onChange,
   onBack,
   onUnavailable,
@@ -48,7 +50,7 @@ export function BookingForm({
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pending) return;
+    if (pending || availabilityMessage) return;
     setPending(true);
     setFailure("");
     try {
@@ -119,6 +121,7 @@ export function BookingForm({
                 onChange={(e) => onChange({ ...guest, comment: e.target.value })}
               />
             </label>
+            {availabilityMessage && <p role="status">{availabilityMessage}</p>}
             {failure && (
               <p role="alert" className="text-destructive">
                 {failure}
@@ -126,6 +129,7 @@ export function BookingForm({
             )}
             <button
               type="submit"
+              disabled={!!availabilityMessage}
               className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-60"
             >
               {pending ? "Подтверждаем…" : "Подтвердить"}

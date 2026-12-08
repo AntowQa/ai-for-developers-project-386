@@ -1,9 +1,77 @@
 import "@typespec/http";
+import "./calendar.tsp";
+import "./bookings.tsp";
 
 using TypeSpec.Http;
 
 @service(#{ title: "Booking API" })
 namespace Booking;
+
+model Owner {
+  displayName: string;
+  timeZone: string;
+}
+
+model CreateEventType {
+  @minLength(1)
+  @pattern("\\S")
+  title: string;
+
+  description?: string;
+
+  @minValue(1)
+  @maxValue(540)
+  durationMinutes: int32;
+}
+
+model EventType extends CreateEventType {
+  id: string;
+}
+
+model InternalErrorResponse {
+  @statusCode statusCode: 500;
+  @body body: {
+    code: "internal_error";
+    message: string;
+  };
+}
+
+model InvalidJsonResponse {
+  @statusCode statusCode: 400;
+  @body body: {
+    code: "invalid_json";
+    message: string;
+  };
+}
+
+model InvalidFieldResponse {
+  @statusCode statusCode: 422;
+  @body body: {
+    code: "invalid_field";
+    field?: string;
+    message: string;
+  };
+}
+
+@post
+@route("/api/event-types")
+op createEventType(@body body: CreateEventType):
+  | {
+      @statusCode statusCode: 201;
+      @body body: EventType;
+    }
+  | InvalidJsonResponse
+  | InvalidFieldResponse
+  | InternalErrorResponse;
+
+model Catalog {
+  owner: Owner;
+  eventTypes: EventType[];
+}
+
+@get
+@route("/api/event-types")
+op getEventTypes(): Catalog | InternalErrorResponse;
 
 model Health {
   status: "ok";

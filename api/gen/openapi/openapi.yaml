@@ -4,6 +4,298 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /api/bookings:
+    post:
+      operationId: createBooking
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingConfirmation'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - invalid_json
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - event_type_not_found
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - slot_conflict
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
+        '422':
+          description: Client error
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - invalid_field
+                      field:
+                        type: string
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                  - type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - invalid_slot
+                      field:
+                        type: string
+                        enum:
+                          - startsAt
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - field
+                      - message
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - internal_error
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
+  /api/bookings/upcoming:
+    get:
+      operationId: getUpcomingBookings
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UpcomingBooking'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - internal_error
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
+  /api/event-types:
+    post:
+      operationId: createEventType
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - invalid_json
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
+        '422':
+          description: Client error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - invalid_field
+                  field:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - internal_error
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventType'
+    get:
+      operationId: getEventTypes
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - internal_error
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
+  /api/event-types/{id}/slots:
+    get:
+      operationId: getSlots
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          headers:
+            Booking-Refresh-After-Ms:
+              required: true
+              schema:
+                type: integer
+                format: int32
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Availability'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - event_type_not_found
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                      - internal_error
+                  message:
+                    type: string
+                required:
+                  - code
+                  - message
   /api/health:
     get:
       operationId: checkHealth
@@ -23,6 +315,93 @@ paths:
                 $ref: '#/components/schemas/DatabaseUnavailable'
 components:
   schemas:
+    Availability:
+      type: object
+      required:
+        - fromDate
+        - throughDate
+        - timeZone
+        - slots
+      properties:
+        fromDate:
+          type: string
+          format: date
+        throughDate:
+          type: string
+          format: date
+        timeZone:
+          type: string
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+    BookingConfirmation:
+      type: object
+      required:
+        - id
+        - eventTypeId
+        - eventTypeTitle
+        - timeZone
+      properties:
+        id:
+          type: string
+        eventTypeId:
+          type: string
+        eventTypeTitle:
+          type: string
+        timeZone:
+          type: string
+      allOf:
+        - $ref: '#/components/schemas/Slot'
+    Catalog:
+      type: object
+      required:
+        - owner
+        - eventTypes
+      properties:
+        owner:
+          $ref: '#/components/schemas/Owner'
+        eventTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventType'
+    CreateBookingRequest:
+      type: object
+      required:
+        - eventTypeId
+        - startsAt
+        - guestName
+        - guestEmail
+      properties:
+        eventTypeId:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        guestName:
+          type: string
+        guestEmail:
+          type: string
+          format: email
+        comment:
+          type: string
+    CreateEventType:
+      type: object
+      required:
+        - title
+        - durationMinutes
+      properties:
+        title:
+          type: string
+          minLength: 1
+          pattern: \S
+        description:
+          type: string
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 540
     DatabaseUnavailable:
       type: object
       required:
@@ -41,6 +420,15 @@ components:
         details:
           type: array
           items: {}
+    EventType:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+      allOf:
+        - $ref: '#/components/schemas/CreateEventType'
     Health:
       type: object
       required:
@@ -50,3 +438,40 @@ components:
           type: string
           enum:
             - ok
+    Owner:
+      type: object
+      required:
+        - displayName
+        - timeZone
+      properties:
+        displayName:
+          type: string
+        timeZone:
+          type: string
+    Slot:
+      type: object
+      required:
+        - startsAt
+        - endsAt
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+    UpcomingBooking:
+      type: object
+      required:
+        - guestName
+        - guestEmail
+      properties:
+        guestName:
+          type: string
+        guestEmail:
+          type: string
+          format: email
+        comment:
+          type: string
+      allOf:
+        - $ref: '#/components/schemas/BookingConfirmation'

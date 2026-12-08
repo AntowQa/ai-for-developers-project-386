@@ -4,6 +4,70 @@
  */
 
 export interface paths {
+  "/api/bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["createBooking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/bookings/upcoming": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getUpcomingBookings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/event-types": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getEventTypes"];
+    put?: never;
+    post: operations["createEventType"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/event-types/{id}/slots": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["getSlots"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -24,6 +88,39 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    Availability: {
+      /** Format: date */
+      fromDate: string;
+      /** Format: date */
+      throughDate: string;
+      timeZone: string;
+      slots: components["schemas"]["Slot"][];
+    };
+    BookingConfirmation: {
+      id: string;
+      eventTypeId: string;
+      eventTypeTitle: string;
+      timeZone: string;
+    } & components["schemas"]["Slot"];
+    Catalog: {
+      owner: components["schemas"]["Owner"];
+      eventTypes: components["schemas"]["EventType"][];
+    };
+    CreateBookingRequest: {
+      eventTypeId: string;
+      /** Format: date-time */
+      startsAt: string;
+      guestName: string;
+      /** Format: email */
+      guestEmail: string;
+      comment?: string;
+    };
+    CreateEventType: {
+      title: string;
+      description?: string;
+      /** Format: int32 */
+      durationMinutes: number;
+    };
     DatabaseUnavailable: {
       /** @enum {number} */
       code: 14;
@@ -31,10 +128,29 @@ export interface components {
       message: "database unavailable";
       details: unknown[];
     };
+    EventType: {
+      id: string;
+    } & components["schemas"]["CreateEventType"];
     Health: {
       /** @enum {string} */
       status: "ok";
     };
+    Owner: {
+      displayName: string;
+      timeZone: string;
+    };
+    Slot: {
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+    };
+    UpcomingBooking: {
+      guestName: string;
+      /** Format: email */
+      guestEmail: string;
+      comment?: string;
+    } & components["schemas"]["BookingConfirmation"];
   };
   responses: never;
   parameters: never;
@@ -44,6 +160,283 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  createBooking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateBookingRequest"];
+      };
+    };
+    responses: {
+      /** @description The request has succeeded and a new resource has been created as a result. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BookingConfirmation"];
+        };
+      };
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "invalid_json";
+            message: string;
+          };
+        };
+      };
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "event_type_not_found";
+            message: string;
+          };
+        };
+      };
+      /** @description The request conflicts with the current state of the server. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "slot_conflict";
+            message: string;
+          };
+        };
+      };
+      /** @description Client error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @enum {string} */
+                code: "invalid_field";
+                field?: string;
+                message: string;
+              }
+            | {
+                /** @enum {string} */
+                code: "invalid_slot";
+                /** @enum {string} */
+                field: "startsAt";
+                message: string;
+              };
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "internal_error";
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  getUpcomingBookings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UpcomingBooking"][];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "internal_error";
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  getEventTypes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Catalog"];
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "internal_error";
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  createEventType: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateEventType"];
+      };
+    };
+    responses: {
+      /** @description The request has succeeded and a new resource has been created as a result. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventType"];
+        };
+      };
+      /** @description The server could not understand the request due to invalid syntax. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "invalid_json";
+            message: string;
+          };
+        };
+      };
+      /** @description Client error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "invalid_field";
+            field?: string;
+            message: string;
+          };
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "internal_error";
+            message: string;
+          };
+        };
+      };
+    };
+  };
+  getSlots: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The request has succeeded. */
+      200: {
+        headers: {
+          "Booking-Refresh-After-Ms": number;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Availability"];
+        };
+      };
+      /** @description The server cannot find the requested resource. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "event_type_not_found";
+            message: string;
+          };
+        };
+      };
+      /** @description Server error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            code: "internal_error";
+            message: string;
+          };
+        };
+      };
+    };
+  };
   checkHealth: {
     parameters: {
       query?: never;

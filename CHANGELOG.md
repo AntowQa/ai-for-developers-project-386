@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.0](https://github.com/AntowQa/ai-for-developers-project-386/compare/v1.2.0...v1.3.0) (2026-12-08)
+
+
+### Features
+
+* **deploy:** автономный Docker-образ и демо на Render ([#22](https://github.com/AntowQa/ai-for-developers-project-386/issues/22)) ([7681db7](https://github.com/AntowQa/ai-for-developers-project-386/commit/7681db7737d81bbd7ed4b01264b8bc7e0f107ba9))
+* **deploy:** собрать автономный Docker-образ для Render ([#22](https://github.com/AntowQa/ai-for-developers-project-386/issues/22)) ([7b533b5](https://github.com/AntowQa/ai-for-developers-project-386/commit/7b533b52d833dfbb88145d3925d2c84699ca2af8))
+
+
+### Bug Fixes
+
+* **deploy:** сохранить прямые ссылки и стабилизировать проверку записи ([#22](https://github.com/AntowQa/ai-for-developers-project-386/issues/22)) ([a849873](https://github.com/AntowQa/ai-for-developers-project-386/commit/a8498731e339bc91740366033b7ecc45fe042501))
+* **deploy:** указать OAuth-клиент в секции Codex MCP ([#22](https://github.com/AntowQa/ai-for-developers-project-386/issues/22)) ([2096a57](https://github.com/AntowQa/ai-for-developers-project-386/commit/2096a57e02095cd2729dbc24262faa941b8e44bf))
+
 ## [1.2.0](https://github.com/AntowQa/ai-for-developers-project-386/compare/v1.1.0...v1.2.0) (2026-12-08)
 
 

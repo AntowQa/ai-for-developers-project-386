@@ -158,7 +158,7 @@ export function SlotCalendar({
       <BookingSteps current={2} />
       <section className="panel flow" aria-labelledby="calendar-title">
         <button type="button" className="back-link" onClick={onBack}>
-          <ArrowLeft size={16} aria-hidden="true" /> Вернуться к типам встреч
+          <ArrowLeft size={16} aria-hidden="true" /> Вернуться к выбору встречи
         </button>
         <div>
           <h2 id="calendar-title">Выберите дату и время</h2>

@@ -40,9 +40,9 @@ export function BookingPage() {
           <>
             <BookingSteps current={1} />
             <section aria-labelledby="event-types" className="panel flow">
-              <h2 id="event-types">Выберите тип встречи</h2>
+              <h2 id="event-types">Выберите встречу</h2>
               {catalog.eventTypes.length === 0 && (
-                <p>Пока нет типов встреч для записи. Загляните позже.</p>
+                <p>Пока нет встреч для записи. Загляните позже.</p>
               )}
               <ul>
                 {catalog.eventTypes.map((event) => (

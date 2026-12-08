@@ -465,6 +465,30 @@ fieldset {
   font-size: 1.4rem;
   margin-bottom: 14px;
 }
+.event-id-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 8px;
+}
+.generate-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 7px;
+  color: var(--blue);
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+.generate-id:hover:enabled {
+  background: var(--paper);
+}
+.generate-id:disabled {
+  opacity: 0.58;
+}
 .field {
   display: block;
   margin-top: 5px;

@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
-import { CalendarDays, Clock3 } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { CalendarDays, Clock3, Shuffle } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
 import { useCatalog } from "./useCatalog";
 import { createEventType } from "@/gen/sdk";
 
@@ -9,6 +10,18 @@ export function OwnerPage() {
   const [error, setError] = useState("");
   const [created, setCreated] = useState("");
   const [saving, setSaving] = useState(false);
+  const idInput = useRef<HTMLInputElement>(null);
+
+  function generateId() {
+    const input = idInput.current;
+    if (input) {
+      input.value = uuidv4();
+      setError("");
+      setCreated("");
+      input.focus();
+      input.select();
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,11 +46,13 @@ export function OwnerPage() {
         );
         form.reset();
         setCreated(data.title);
+      } else if (error?.code === "event_type_id_conflict") {
+        setError("Этот ID встречи уже занят");
       } else {
-        setError(error?.message ?? "Не удалось создать тип встречи. Попробуйте ещё раз.");
+        setError(error?.message ?? "Не удалось создать встречу. Попробуйте ещё раз.");
       }
     } catch {
-      setError("Не удалось создать тип встречи. Попробуйте ещё раз.");
+      setError("Не удалось создать встречу. Попробуйте ещё раз.");
     } finally {
       setSaving(false);
     }
@@ -54,11 +69,26 @@ export function OwnerPage() {
       </header>
       <div className="split-layout">
         <section aria-labelledby="create-type" className="panel flow">
-          <h2 id="create-type">Новый тип встречи</h2>
+          <h2 id="create-type">Новая встреча</h2>
           <form onSubmit={submit} className="form-fields">
-            <label className="text-sm font-medium">
-              ID типа встречи
+            <div>
+              <div className="event-id-heading">
+                <label htmlFor="event-type-id" className="text-sm font-medium">
+                  ID встречи
+                </label>
+                <button
+                  type="button"
+                  className="generate-id"
+                  disabled={saving}
+                  onClick={generateId}
+                >
+                  <Shuffle size={16} aria-hidden="true" />
+                  Сгенерировать UUID
+                </button>
+              </div>
               <input
+                ref={idInput}
+                id="event-type-id"
                 name="id"
                 required
                 maxLength={64}
@@ -66,7 +96,7 @@ export function OwnerPage() {
                 aria-describedby="event-id-hint"
                 className="field"
               />
-            </label>
+            </div>
             <p id="event-id-hint" className="field-hint">
               До 64 символов: латинские буквы, цифры, дефис и подчёркивание.
             </p>
@@ -96,17 +126,17 @@ export function OwnerPage() {
               <textarea name="description" rows={3} className="field" />
             </label>
             {error && <p role="alert">{error}</p>}
-            {created && <p role="status">Тип встречи «{created}» добавлен в каталог.</p>}
+            {created && <p role="status">Встреча «{created}» добавлена в каталог.</p>}
             <button type="submit" disabled={saving || !types} className="button">
-              {saving ? "Сохраняем…" : "Создать тип встречи"}
+              {saving ? "Сохраняем…" : "Создать встречу"}
             </button>
           </form>
         </section>
         <section aria-labelledby="owner-types" className="panel flow">
-          <h2 id="owner-types">Типы встреч</h2>
+          <h2 id="owner-types">Каталог встреч</h2>
           {loadFailed && <p role="alert">Не удалось загрузить каталог. Обновите страницу.</p>}
           {!types && !loadFailed && <p role="status">Загружаем каталог…</p>}
-          {types?.length === 0 && <p>Пока нет типов встреч.</p>}
+          {types?.length === 0 && <p>В каталоге пока нет встреч.</p>}
           {types && (
             <ul>
               {types.map((type) => (

@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -47,7 +48,20 @@ func Run(ctx context.Context) error {
 		return fmt.Errorf("http listen: %w", err)
 	}
 
-	server := &http.Server{Handler: NewHandler(pool, time.Now), ReadHeaderTimeout: 5 * time.Second}
+	handler := NewHandler(pool, time.Now)
+	if root := os.Getenv("WEB_ROOT"); root != "" {
+		mux := http.NewServeMux()
+		mux.Handle("/api/", handler)
+		mux.Handle("/", http.FileServer(http.Dir(root)))
+		for _, path := range []string{"/booking", "/owner", "/owner/bookings"} {
+			mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+				http.ServeFile(w, r, filepath.Join(root, "index.html"))
+			})
+			mux.Handle("GET "+path+"/{$}", http.RedirectHandler(path, http.StatusPermanentRedirect))
+		}
+		handler = mux
+	}
+	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	fmt.Printf("Listening on http://%s\n", listener.Addr())

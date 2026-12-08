@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -23,6 +24,11 @@ func TestAPI(t *testing.T) {
 
 	t.Run("health", func(t *testing.T) {
 		t.Setenv("HTTP_ADDR", "127.0.0.1:0")
+		root := t.TempDir()
+		if err := os.WriteFile(filepath.Join(root, "index.html"), []byte("booking"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("WEB_ROOT", root)
 		ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 		defer cancel()
 
@@ -71,6 +77,21 @@ func TestAPI(t *testing.T) {
 		var body struct{ Status string }
 		if err := json.NewDecoder(resp.Body).Decode(&body); err != nil || body.Status != "ok" {
 			t.Fatalf("decode health response: status %q, error %v", body.Status, err)
+		}
+		for _, path := range []string{"/", "/booking", "/owner", "/owner/bookings/"} {
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+path, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			page, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			content, err := io.ReadAll(page.Body)
+			_ = page.Body.Close()
+			if err != nil || page.StatusCode != http.StatusOK || string(content) != "booking" {
+				t.Fatalf("GET %s returned %d, %q, %v", path, page.StatusCode, content, err)
+			}
 		}
 	})
 

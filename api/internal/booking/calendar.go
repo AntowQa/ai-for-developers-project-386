@@ -96,31 +96,29 @@ func (s schedule) occupied(ctx context.Context, pool *pgxpool.Pool) ([]Slot, err
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Slot])
 }
 
-func registerCalendar(mux *http.ServeMux, pool *pgxpool.Pool, now func() time.Time) {
-	mux.HandleFunc("GET /api/event-types/{id}/slots", func(w http.ResponseWriter, r *http.Request) {
-		var duration int
-		err := pool.QueryRow(r.Context(), "SELECT duration_minutes FROM event_types WHERE id=$1", r.PathValue("id")).Scan(&duration)
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeError(w, http.StatusNotFound, "event_type_not_found", "", "Тип встречи не найден")
-			return
-		}
-		if err != nil {
-			writeInternalError(w, "read event type", err)
-			return
-		}
-		schedule := newSchedule(now())
-		occupied, err := schedule.occupied(r.Context(), pool)
-		if err != nil {
-			writeInternalError(w, "read occupied slots", err)
-			return
-		}
-		calendar := schedule.availability(duration, occupied)
-		refreshAt := schedule.firstDay.AddDate(0, 0, 1)
-		if len(calendar.Slots) > 0 && calendar.Slots[0].StartsAt.Before(refreshAt) {
-			refreshAt = calendar.Slots[0].StartsAt
-		}
-		w.Header().Set("Booking-Refresh-After-Ms", strconv.FormatInt(refreshAt.Sub(schedule.now).Milliseconds(), 10))
-		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, http.StatusOK, calendar)
-	})
+func (h *Handlers) GetSlots(w http.ResponseWriter, r *http.Request, id string) {
+	var duration int
+	err := h.Pool.QueryRow(r.Context(), "SELECT duration_minutes FROM event_types WHERE id=$1", id).Scan(&duration)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "event_type_not_found", "", "Тип встречи не найден")
+		return
+	}
+	if err != nil {
+		writeInternalError(w, "read event type", err)
+		return
+	}
+	schedule := newSchedule(h.Now())
+	occupied, err := schedule.occupied(r.Context(), h.Pool)
+	if err != nil {
+		writeInternalError(w, "read occupied slots", err)
+		return
+	}
+	calendar := schedule.availability(duration, occupied)
+	refreshAt := schedule.firstDay.AddDate(0, 0, 1)
+	if len(calendar.Slots) > 0 && calendar.Slots[0].StartsAt.Before(refreshAt) {
+		refreshAt = calendar.Slots[0].StartsAt
+	}
+	w.Header().Set("Booking-Refresh-After-Ms", strconv.FormatInt(refreshAt.Sub(schedule.now).Milliseconds(), 10))
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, calendar)
 }

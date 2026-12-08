@@ -13,9 +13,9 @@ generated=$(mktemp -d)
 trap 'rm -rf "$generated"' EXIT
 (cd tools/sdkgen && pnpm exec tsp format --check ./*.tsp)
 GEN_DIR="$generated" pnpm --dir tools/sdkgen run generate
-for file in api/gen/openapi/openapi.yaml web/src/gen/schema.ts web/src/gen/sdk.ts; do
-  if ! cmp "$file" "$generated/$file"; then
-    echo "Regenerate $file with 'mise run generate'." >&2
+for dir in api/gen web/src/gen; do
+  if ! git diff --no-index --exit-code -- "$dir" "$generated/$dir"; then
+    echo "Generated files in $dir differ from a clean 'mise run generate'." >&2
     exit 1
   fi
 done

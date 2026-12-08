@@ -3,8 +3,14 @@ using TypeSpec.Http;
 namespace Booking;
 
 model CreateBookingRequest {
+  @minLength(1)
+  @pattern("\\S")
   eventTypeId: string;
+
   startsAt: offsetDateTime;
+
+  @minLength(1)
+  @pattern("\\S")
   guestName: string;
 
   @format("email")

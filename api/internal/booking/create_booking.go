@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type BookingConfirmation struct {
@@ -81,40 +80,38 @@ func invalidSlot(w http.ResponseWriter) {
 	writeError(w, http.StatusUnprocessableEntity, "invalid_slot", "startsAt", "Выберите время из календаря")
 }
 
-func registerCreateBooking(mux *http.ServeMux, pool *pgxpool.Pool, now func() time.Time) {
-	mux.HandleFunc("POST /api/bookings", func(w http.ResponseWriter, r *http.Request) {
-		b, ok := readBooking(w, r)
-		if !ok {
-			return
-		}
-		confirmation := BookingConfirmation{EventTypeID: b.eventID, TimeZone: ownerTimeZone}
-		var duration int
-		err := pool.QueryRow(r.Context(), "SELECT title, duration_minutes FROM event_types WHERE id=$1", b.eventID).Scan(&confirmation.EventTypeTitle, &duration)
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeError(w, http.StatusNotFound, "event_type_not_found", "", "Тип встречи не найден")
-			return
-		}
-		if err != nil {
-			writeInternalError(w, "read event type", err)
-			return
-		}
-		confirmation.Slot, ok = newSchedule(now()).slot(b.start, duration)
-		if !ok {
-			invalidSlot(w)
-			return
-		}
-		err = pool.QueryRow(r.Context(), `INSERT INTO bookings(event_type_id, starts_at, ends_at, guest_name, guest_email, comment)
+func (h *Handlers) CreateBooking(w http.ResponseWriter, r *http.Request) {
+	b, ok := readBooking(w, r)
+	if !ok {
+		return
+	}
+	confirmation := BookingConfirmation{EventTypeID: b.eventID, TimeZone: ownerTimeZone}
+	var duration int
+	err := h.Pool.QueryRow(r.Context(), "SELECT title, duration_minutes FROM event_types WHERE id=$1", b.eventID).Scan(&confirmation.EventTypeTitle, &duration)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "event_type_not_found", "", "Тип встречи не найден")
+		return
+	}
+	if err != nil {
+		writeInternalError(w, "read event type", err)
+		return
+	}
+	confirmation.Slot, ok = newSchedule(h.Now()).slot(b.start, duration)
+	if !ok {
+		invalidSlot(w)
+		return
+	}
+	err = h.Pool.QueryRow(r.Context(), `INSERT INTO bookings(event_type_id, starts_at, ends_at, guest_name, guest_email, comment)
             VALUES ($1,$2,$3,$4,$5,NULLIF($6,''))
             ON CONFLICT ON CONSTRAINT bookings_no_overlap DO NOTHING
             RETURNING id`, b.eventID, confirmation.StartsAt, confirmation.EndsAt, b.name, b.email, b.comment).Scan(&confirmation.ID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeError(w, http.StatusConflict, "slot_conflict", "", "Это время уже занято. Выберите другой слот")
-			return
-		}
-		if err != nil {
-			writeInternalError(w, "create booking", err)
-			return
-		}
-		writeJSON(w, http.StatusCreated, confirmation)
-	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusConflict, "slot_conflict", "", "Это время уже занято. Выберите другой слот")
+		return
+	}
+	if err != nil {
+		writeInternalError(w, "create booking", err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, confirmation)
 }

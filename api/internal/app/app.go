@@ -11,8 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/AntowQa/ai-for-developers-project-386/api/gen/server"
 	"github.com/AntowQa/ai-for-developers-project-386/api/internal/booking"
-	"github.com/AntowQa/ai-for-developers-project-386/api/internal/health"
 )
 
 // Run serves the booking HTTP API until the context is cancelled.
@@ -63,8 +63,5 @@ func Run(ctx context.Context) error {
 }
 
 func NewHandler(pool *pgxpool.Pool, now func() time.Time) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", health.Handler(pool))
-	booking.Register(mux, pool, now)
-	return mux
+	return server.Handler(&booking.Handlers{Pool: pool, Now: now})
 }

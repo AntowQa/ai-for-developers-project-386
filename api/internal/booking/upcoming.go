@@ -34,16 +34,14 @@ func readUpcoming(ctx context.Context, pool *pgxpool.Pool, now time.Time) ([]upc
 	})
 }
 
-func registerUpcoming(mux *http.ServeMux, pool *pgxpool.Pool, now func() time.Time) {
-	mux.HandleFunc("GET /api/bookings/upcoming", func(w http.ResponseWriter, r *http.Request) {
-		asOf := now()
-		bookings, err := readUpcoming(r.Context(), pool, asOf)
-		if err != nil {
-			writeInternalError(w, "read upcoming bookings", err)
-			return
-		}
-		w.Header().Set("Date", asOf.UTC().Format(http.TimeFormat))
-		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, http.StatusOK, bookings)
-	})
+func (h *Handlers) GetUpcomingBookings(w http.ResponseWriter, r *http.Request) {
+	asOf := h.Now()
+	bookings, err := readUpcoming(r.Context(), h.Pool, asOf)
+	if err != nil {
+		writeInternalError(w, "read upcoming bookings", err)
+		return
+	}
+	w.Header().Set("Date", asOf.UTC().Format(http.TimeFormat))
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, bookings)
 }

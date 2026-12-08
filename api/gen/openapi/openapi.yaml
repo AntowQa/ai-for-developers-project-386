@@ -398,11 +398,15 @@ components:
       properties:
         eventTypeId:
           type: string
+          minLength: 1
+          pattern: \S
         startsAt:
           type: string
           format: date-time
         guestName:
           type: string
+          minLength: 1
+          pattern: \S
         guestEmail:
           type: string
           format: email

@@ -1,0 +1,11 @@
+**
+!api/
+!api/**
+!web/
+!web/**
+!scripts/
+!scripts/start-container.sh
+**/node_modules
+**/dist
+**/.env*
+**/*.tsbuildinfo
